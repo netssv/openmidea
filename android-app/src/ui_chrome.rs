@@ -28,6 +28,7 @@ pub fn render_header(ctx: &egui::Context, p: Palette, st: &AcState, lang: Lang) 
         .frame(
             egui::Frame::none()
                 .fill(p.surface)
+                .stroke(egui::Stroke::new(1.0_f32, p.border))
                 .inner_margin(egui::Margin {
                     left: 14.0,
                     right: 14.0,
@@ -37,42 +38,49 @@ pub fn render_header(ctx: &egui::Context, p: Palette, st: &AcState, lang: Lang) 
         )
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("MIDEA").color(p.ink).size(16.0).strong());
-                let (lbl, col) = if st.demo_mode {
-                    ("DEMO", p.ochre)
-                } else if st.online {
-                    ("LAN", p.sage)
-                } else {
-                    ("OFF", p.brick)
-                };
-                if ui
-                    .add(
-                        Button::new(RichText::new(lbl).color(col).size(11.0).strong())
-                            .frame(false),
-                    )
-                    .clicked()
-                {
-                    act = ChromeAction::Refresh;
-                }
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    ui.label(RichText::new("OPENMIDEA · AC").color(p.ink).size(13.5).strong());
+                    let (lbl, col) = if st.demo_mode {
+                        (tr(lang, "DEMO · SIN LAN", "DEMO · NO LAN"), p.ochre)
+                    } else if st.online {
+                        (tr(lang, "LAN OK · V3 CIFRADO", "LAN OK · V3 ENCRYPTED"), p.sage)
+                    } else {
+                        (tr(lang, "SIN CONEXIÓN", "OFFLINE"), p.brick)
+                    };
+                    if ui
+                        .add(Button::new(RichText::new(lbl).color(col).size(9.5).monospace()).frame(false))
+                        .clicked()
+                    {
+                        act = ChromeAction::Refresh;
+                    }
+                });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
                     let pwr_lbl = if st.power { "ON" } else { "OFF" };
                     let pwr_fill = if st.power { p.accent } else { p.bg };
                     let pwr_txt = if st.power { p.accent_ink } else { p.ink };
-                    let pwr_btn = Button::new(RichText::new(pwr_lbl).color(pwr_txt).strong())
+                    let pwr_btn = Button::new(RichText::new(pwr_lbl).color(pwr_txt).size(11.5).strong())
                         .fill(pwr_fill)
-                        .min_size(egui::vec2(52.0, 34.0));
+                        .stroke(egui::Stroke::new(1.0_f32, if st.power { p.accent } else { p.border }))
+                        .rounding(egui::Rounding::same(8.0))
+                        .min_size(egui::vec2(48.0, 32.0));
                     if ui.add(pwr_btn).clicked() {
                         act = ChromeAction::TogglePower;
                     }
-                    let gear_btn = Button::new(RichText::new("⚙").size(16.0).color(p.ink))
+                    let gear_btn = Button::new(RichText::new("⚙").size(15.0).color(p.ink))
                         .fill(p.bg)
-                        .min_size(egui::vec2(38.0, 34.0));
+                        .stroke(egui::Stroke::new(1.0_f32, p.border))
+                        .rounding(egui::Rounding::same(8.0))
+                        .min_size(egui::vec2(34.0, 32.0));
                     if ui.add(gear_btn).clicked() {
                         act = ChromeAction::ToggleSettings;
                     }
-                    let lang_btn = Button::new(RichText::new(lang.code()).size(11.5).strong().color(p.ink))
+                    let lang_btn = Button::new(RichText::new(lang.code()).size(11.0).strong().color(p.ink))
                         .fill(p.bg)
-                        .min_size(egui::vec2(38.0, 34.0));
+                        .stroke(egui::Stroke::new(1.0_f32, p.border))
+                        .rounding(egui::Rounding::same(8.0))
+                        .min_size(egui::vec2(36.0, 32.0));
                     if ui.add(lang_btn).clicked() {
                         act = ChromeAction::ToggleLang;
                     }
@@ -88,6 +96,7 @@ pub fn render_nav_bar(ctx: &egui::Context, p: Palette, current: Tab, lang: Lang)
         .frame(
             egui::Frame::none()
                 .fill(p.surface)
+                .stroke(egui::Stroke::new(1.0_f32, p.border))
                 .inner_margin(egui::Margin {
                     left: 10.0,
                     right: 10.0,
@@ -113,7 +122,9 @@ pub fn render_nav_bar(ctx: &egui::Context, p: Palette, current: Tab, lang: Lang)
                     let col = if active { p.accent_ink } else { p.muted };
                     let btn = Button::new(RichText::new(lbl).color(col).size(10.5).strong())
                         .fill(fill)
-                        .min_size(egui::vec2(w, 40.0));
+                        .stroke(egui::Stroke::new(1.0_f32, if active { p.accent } else { p.border }))
+                        .rounding(egui::Rounding::same(8.0))
+                        .min_size(egui::vec2(w, 38.0));
                     if ui.add(btn).clicked() {
                         act = ChromeAction::SelectTab(t);
                     }

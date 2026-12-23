@@ -32,25 +32,29 @@ pub fn render_control_tab(
     lang: Lang,
     send: &mut dyn FnMut(&str, &str),
 ) {
-    // Hero temperature dial card
+    // Hero temperature readout + tactile horizontal slider card
     card_frame(p).show(ui, |ui| {
         ui.vertical_centered(|ui| {
-            if let Some(next_temp) = render_temp_gauge(ui, p, st) {
+            if let Some(next_temp) = render_temp_gauge(ui, p, st, lang) {
                 send("target_temperature", &format!("{next_temp:.1}"));
             }
-            ui.add_space(4.0);
+            ui.add_space(6.0);
             ui.horizontal(|ui| {
-                let w = (ui.available_width() - 12.0) / 2.0;
-                let minus = Button::new(RichText::new("− 0.5°").size(16.0).strong().color(p.ink))
+                let w = (ui.available_width() - 8.0) / 2.0;
+                let minus = Button::new(RichText::new("− 0.5°").size(15.0).strong().color(p.ink))
                     .fill(p.bg)
-                    .min_size(egui::vec2(w, 42.0));
+                    .stroke(egui::Stroke::new(1.0_f32, p.border))
+                    .rounding(egui::Rounding::same(10.0))
+                    .min_size(egui::vec2(w, 40.0));
                 if ui.add_enabled(st.power, minus).clicked() {
                     let next = (st.target_temperature - 0.5).max(st.min_temp);
                     send("target_temperature", &format!("{next:.1}"));
                 }
-                let plus = Button::new(RichText::new("+ 0.5°").size(16.0).strong().color(p.ink))
+                let plus = Button::new(RichText::new("+ 0.5°").size(15.0).strong().color(p.ink))
                     .fill(p.bg)
-                    .min_size(egui::vec2(w, 42.0));
+                    .stroke(egui::Stroke::new(1.0_f32, p.border))
+                    .rounding(egui::Rounding::same(10.0))
+                    .min_size(egui::vec2(w, 40.0));
                 if ui.add_enabled(st.power, plus).clicked() {
                     let next = (st.target_temperature + 0.5).min(st.max_temp);
                     send("target_temperature", &format!("{next:.1}"));
@@ -74,7 +78,7 @@ pub fn render_control_tab(
     card_frame(p).show(ui, |ui| {
         ui.label(RichText::new(tr(lang, "MODO", "MODE")).color(p.muted).size(11.0).strong());
         ui.add_space(4.0);
-        render_mode_row(ui, p, &st.mode, st.power, send);
+        render_mode_row(ui, p, &st.mode, st.power, lang, send);
     });
 
     ui.add_space(8.0);
@@ -93,7 +97,7 @@ pub fn render_control_tab(
         });
         let fan_enabled = st.power && !st.turbo;
         ui.add_space(4.0);
-        render_fan_speed_grid(ui, p, &st.fan_speed, fan_enabled, send);
+        render_fan_speed_grid(ui, p, &st.fan_speed, fan_enabled, lang, send);
     });
 
     ui.add_space(8.0);

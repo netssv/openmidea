@@ -1,13 +1,19 @@
+use crate::config::Lang;
+use crate::i18n::tr;
 use crate::theme::Palette;
 use egui::{pos2, Align2, Color32, FontId, Pos2, Rect, Rounding, Sense, Shape, Stroke, Ui, Vec2};
 use std::f32::consts::TAU;
 
-const MODES: &[(&str, &str)] = &[
-    ("auto", "Auto"),
-    ("cool", "Frío"),
-    ("dry", "Seco"),
-    ("fan", "Vent."),
-];
+const MODE_KEYS: &[&str] = &["auto", "cool", "dry", "fan"];
+
+fn mode_label(lang: Lang, key: &str) -> &'static str {
+    match key {
+        "auto" => "Auto",
+        "cool" => tr(lang, "Frío", "Cool"),
+        "dry" => tr(lang, "Seco", "Dry"),
+        _ => tr(lang, "Vent.", "Fan"),
+    }
+}
 
 fn draw_arc(p: &egui::Painter, c: Pos2, r: f32, a0: f32, a1: f32, stroke: Stroke) {
     let steps = 16usize;
@@ -135,24 +141,22 @@ pub fn render_mode_row(
     p: Palette,
     current_mode: &str,
     enabled: bool,
+    lang: Lang,
     send: &mut dyn FnMut(&str, &str),
 ) {
-    let cols = MODES.len() as f32;
+    let cols = MODE_KEYS.len() as f32;
     let gap = 6.0;
     let btn_w = ((ui.available_width() - gap * (cols - 1.0)) / cols).max(58.0);
     let btn_h = 60.0;
 
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
-        for &(key, label) in MODES {
+        for &key in MODE_KEYS {
+            let label = mode_label(lang, key);
             let active = current_mode == key || (key == "fan" && current_mode == "fan_only");
             let (rect, resp) = ui.allocate_exact_size(Vec2::new(btn_w, btn_h), Sense::click());
             let fill = if active { p.accent } else { p.bg };
-            let stroke_col = if active {
-                p.accent
-            } else {
-                p.muted.gamma_multiply(0.28)
-            };
+            let stroke_col = if active { p.accent } else { p.border };
             let fg = if active {
                 p.accent_ink
             } else if enabled {
@@ -161,7 +165,7 @@ pub fn render_mode_row(
                 p.muted.gamma_multiply(0.45)
             };
             ui.painter()
-                .rect(rect, Rounding::same(8.0), fill, Stroke::new(1.0_f32, stroke_col));
+                .rect(rect, Rounding::same(10.0), fill, Stroke::new(1.0_f32, stroke_col));
 
             let icon_rect = Rect::from_center_size(
                 pos2(rect.center().x, rect.top() + 22.0),

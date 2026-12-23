@@ -56,9 +56,9 @@ pub fn render_settings_view(ui: &mut Ui, p: Palette, cfg: &mut AppConfig) -> Set
         ui.label(RichText::new(tr(lang, "APARIENCIA Y TARIFA", "APPEARANCE & RATE")).color(p.muted).size(11.0).strong());
         ui.add_space(4.0);
         let modes = [
-            (ThemeMode::Matte, egui::Color32::from_rgb(0xd9, 0x6b, 0x38)),
-            (ThemeMode::Light, egui::Color32::from_rgb(0x25, 0x63, 0xeb)),
-            (ThemeMode::Dark, egui::Color32::from_rgb(0xc9, 0x36, 0x36)),
+            (ThemeMode::Matte, egui::Color32::from_rgb(0x5d, 0x9c, 0x92)),
+            (ThemeMode::Light, egui::Color32::from_rgb(0xf2, 0xf0, 0xe8)),
+            (ThemeMode::Dark, egui::Color32::from_rgb(0xd9, 0x6b, 0x38)),
         ];
         let gap = 6.0;
         let w = ((ui.available_width() - gap * 2.0) / 3.0).max(68.0);

@@ -1,14 +1,20 @@
+use crate::config::Lang;
+use crate::i18n::tr;
 use crate::theme::Palette;
 use egui::{pos2, Align2, Color32, FontId, Pos2, Rect, Rounding, Sense, Shape, Stroke, Ui, Vec2};
 
-const SPEEDS: &[(&str, &str)] = &[
-    ("auto", "Auto"),
-    ("silent", "Sil."),
-    ("low", "Baja"),
-    ("medium", "Media"),
-    ("high", "Alta"),
-    ("max", "Máx."),
-];
+const SPEED_KEYS: &[&str] = &["auto", "silent", "low", "medium", "high", "max"];
+
+fn speed_label(lang: Lang, key: &str) -> &'static str {
+    match key {
+        "auto" => "Auto",
+        "silent" => tr(lang, "Sil.", "Quiet"),
+        "low" => tr(lang, "Baja", "Low"),
+        "medium" => tr(lang, "Media", "Med"),
+        "high" => tr(lang, "Alta", "High"),
+        _ => tr(lang, "Máx.", "Max"),
+    }
+}
 
 fn draw_arc(p: &egui::Painter, c: Pos2, r: f32, a0: f32, a1: f32, stroke: Stroke) {
     let steps = 14usize;
@@ -94,6 +100,7 @@ pub fn render_fan_speed_grid(
     p: Palette,
     current_speed: &str,
     enabled: bool,
+    lang: Lang,
     send: &mut dyn FnMut(&str, &str),
 ) {
     let cols = 3usize;
@@ -101,18 +108,15 @@ pub fn render_fan_speed_grid(
     let btn_w = ((ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32).max(64.0);
     let btn_h = 54.0;
 
-    for row in SPEEDS.chunks(cols) {
+    for row in SPEED_KEYS.chunks(cols) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = gap;
-            for &(key, label) in row {
+            for &key in row {
+                let label = speed_label(lang, key);
                 let active = current_speed == key;
                 let (rect, resp) = ui.allocate_exact_size(Vec2::new(btn_w, btn_h), Sense::click());
                 let fill = if active { p.accent } else { p.bg };
-                let stroke_col = if active {
-                    p.accent
-                } else {
-                    p.muted.gamma_multiply(0.28)
-                };
+                let stroke_col = if active { p.accent } else { p.border };
                 let fg = if active {
                     p.accent_ink
                 } else if enabled {
@@ -121,7 +125,7 @@ pub fn render_fan_speed_grid(
                     p.muted.gamma_multiply(0.45)
                 };
                 ui.painter()
-                    .rect(rect, Rounding::same(8.0), fill, Stroke::new(1.0_f32, stroke_col));
+                    .rect(rect, Rounding::same(10.0), fill, Stroke::new(1.0_f32, stroke_col));
 
                 let icon_rect = Rect::from_center_size(
                     pos2(rect.center().x, rect.top() + 19.0),
