@@ -35,6 +35,31 @@ jobs:
       - name: Install cargo-apk
         run: cargo install cargo-apk --locked
 
+      - name: Prepare release keystore
+        env:
+          OPENMIDEA_KEYSTORE_B64: ${{ secrets.OPENMIDEA_KEYSTORE_B64 }}
+          OPENMIDEA_KEYSTORE_PASS: ${{ secrets.OPENMIDEA_KEYSTORE_PASS }}
+          OPENMIDEA_KEY_ALIAS: ${{ secrets.OPENMIDEA_KEY_ALIAS }}
+        run: |
+          KS="$RUNNER_TEMP/openmidea-release.keystore"
+          if [ -n "$OPENMIDEA_KEYSTORE_B64" ]; then
+            echo "Using shared keystore from GitHub Secrets."
+            echo "$OPENMIDEA_KEYSTORE_B64" | base64 -d > "$KS"
+            PASS="$OPENMIDEA_KEYSTORE_PASS"
+            USING_SHARED="true"
+          else
+            echo "::warning::No OPENMIDEA_KEYSTORE_B64 secret set; generating ephemeral keystore for this build."
+            PASS="openmidea-ci-ephemeral"
+            keytool -genkeypair -v -keystore "$KS" -alias openmidea \
+              -keyalg RSA -keysize 2048 -validity 365 \
+              -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=OpenMidea CI,O=OpenMidea,C=SV"
+            USING_SHARED="false"
+          fi
+          printf '\n[package.metadata.android.signing.release]\npath = "%s"\nkeystore_password = "%s"\n' "$KS" "$PASS" >> android-app/Cargo.toml
+          echo "KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+          echo "USING_SHARED=$USING_SHARED" >> "$GITHUB_ENV"
+
       - name: Build APK (release)
         working-directory: android-app
         env:
@@ -42,25 +67,11 @@ jobs:
           ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/26.3.11579264
         run: cargo apk build --release
 
-      - name: Sign APK with shared keystore (if configured)
-        env:
-          OPENMIDEA_KEYSTORE_B64: ${{ secrets.OPENMIDEA_KEYSTORE_B64 }}
-          OPENMIDEA_KEYSTORE_PASS: ${{ secrets.OPENMIDEA_KEYSTORE_PASS }}
-          OPENMIDEA_KEY_ALIAS: ${{ secrets.OPENMIDEA_KEY_ALIAS }}
+      - name: Cleanup keystore & Cargo.toml
+        if: always()
         run: |
-          if [ -z "$OPENMIDEA_KEYSTORE_B64" ]; then
-            echo "No OPENMIDEA_KEYSTORE_B64 secret set; skipping shared signing."
-            exit 0
-          fi
-          APK_PATH="$(find android-app/target/release/apk -name '*.apk' | head -n 1)"
-          KS="$RUNNER_TEMP/openmidea-release.keystore"
-          echo "$OPENMIDEA_KEYSTORE_B64" | base64 -d > "$KS"
-          BT="$ANDROID_HOME/build-tools/34.0.0"
-          ALIAS="${OPENMIDEA_KEY_ALIAS:-openmidea}"
-          "$BT/zipalign" -p -f 4 "$APK_PATH" "${APK_PATH%.apk}-aligned.apk"
-          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" \
-            --ks-pass "env:OPENMIDEA_KEYSTORE_PASS" --out "$APK_PATH" "${APK_PATH%.apk}-aligned.apk"
-          rm -f "$KS" "${APK_PATH%.apk}-aligned.apk"
+          git checkout -- android-app/Cargo.toml || true
+          rm -f "$RUNNER_TEMP/openmidea-release.keystore"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
