@@ -1,0 +1,67 @@
+name: Build Android APK
+
+on:
+  push:
+    paths:
+      - "android-app/**"
+      - ".github/workflows/build-android.yml"
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain & Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK r26d & build-tools
+        run: sdkmanager "ndk;26.3.11579264" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install cargo-apk
+        run: cargo install cargo-apk --locked
+
+      - name: Build APK (release)
+        working-directory: android-app
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/26.3.11579264
+        run: cargo apk build --release
+
+      - name: Sign APK with shared keystore (if configured)
+        env:
+          OPENMIDEA_KEYSTORE_B64: ${{ secrets.OPENMIDEA_KEYSTORE_B64 }}
+          OPENMIDEA_KEYSTORE_PASS: ${{ secrets.OPENMIDEA_KEYSTORE_PASS }}
+          OPENMIDEA_KEY_ALIAS: ${{ secrets.OPENMIDEA_KEY_ALIAS }}
+        run: |
+          if [ -z "$OPENMIDEA_KEYSTORE_B64" ]; then
+            echo "No OPENMIDEA_KEYSTORE_B64 secret set; skipping shared signing."
+            exit 0
+          fi
+          APK_PATH="$(find android-app/target/release/apk -name '*.apk' | head -n 1)"
+          KS="$RUNNER_TEMP/openmidea-release.keystore"
+          echo "$OPENMIDEA_KEYSTORE_B64" | base64 -d > "$KS"
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          ALIAS="${OPENMIDEA_KEY_ALIAS:-openmidea}"
+          "$BT/zipalign" -p -f 4 "$APK_PATH" "${APK_PATH%.apk}-aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" \
+            --ks-pass "env:OPENMIDEA_KEYSTORE_PASS" --out "$APK_PATH" "${APK_PATH%.apk}-aligned.apk"
+          rm -f "$KS" "${APK_PATH%.apk}-aligned.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openmidea-apk
+          path: android-app/target/release/apk/*.apk

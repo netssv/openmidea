@@ -1,0 +1,7 @@
+{
+  "uuid": "openmidea-tray@rodrigo",
+  "name": "Midea AC Taskbar",
+  "description": "Top-bar icon and live temperature readout to control a Midea V3 AC via openmidea.",
+  "shell-version": ["51", "50", "49", "48"],
+  "version": 1
+}

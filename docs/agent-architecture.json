@@ -1,0 +1,94 @@
+{
+  "lineLimit": 200,
+  "modules": [
+    {
+      "id": "main",
+      "files": ["src/main.rs"],
+      "dependsOn": ["config", "models", "worker", "ipc", "theme", "ui", "preview"]
+    },
+    {
+      "id": "config",
+      "files": ["src/config.rs"],
+      "dependsOn": ["power_profile"]
+    },
+    {
+      "id": "power_profile",
+      "files": ["src/power_profile.rs"],
+      "dependsOn": []
+    },
+    {
+      "id": "models",
+      "files": ["src/models.rs"],
+      "dependsOn": []
+    },
+    {
+      "id": "power_est",
+      "files": ["src/power_est.rs"],
+      "dependsOn": ["models", "power_profile"]
+    },
+    {
+      "id": "history",
+      "files": ["src/history.rs"],
+      "dependsOn": ["models", "power_est", "power_profile"]
+    },
+    {
+      "id": "theme",
+      "files": ["src/theme.rs", "src/theme_css.rs"],
+      "dependsOn": ["config"]
+    },
+    {
+      "id": "ipc",
+      "files": ["src/ipc.rs"],
+      "dependsOn": ["models"]
+    },
+    {
+      "id": "worker",
+      "files": ["src/worker.rs"],
+      "dependsOn": ["models", "ipc"]
+    },
+    {
+      "id": "ui",
+      "files": ["src/ui.rs", "src/ui_controls.rs", "src/ui_hero.rs", "src/ui_history.rs", "src/ui_power_tune.rs", "src/ui_scenes.rs", "src/ui_settings.rs", "src/ui_tabs.rs", "src/ui_telemetry.rs"],
+      "dependsOn": ["config", "models", "power_est", "power_profile", "history", "theme", "worker"]
+    },
+    {
+      "id": "preview",
+      "files": ["src/preview.rs"],
+      "dependsOn": ["config", "models", "theme"]
+    },
+    {
+      "id": "bridge",
+      "files": ["scripts/midea_bridge.py"],
+      "dependsOn": []
+    }
+  ],
+  "edges": [
+    { "from": "main", "to": "config", "kind": "dependency" },
+    { "from": "main", "to": "models", "kind": "dependency" },
+    { "from": "main", "to": "worker", "kind": "dependency" },
+    { "from": "main", "to": "ipc", "kind": "dependency" },
+    { "from": "main", "to": "theme", "kind": "dependency" },
+    { "from": "main", "to": "ui", "kind": "dependency" },
+    { "from": "main", "to": "preview", "kind": "dependency" },
+    { "from": "theme", "to": "config", "kind": "dependency" },
+    { "from": "ipc", "to": "models", "kind": "dependency" },
+    { "from": "config", "to": "power_profile", "kind": "dependency" },
+    { "from": "power_est", "to": "models", "kind": "dependency" },
+    { "from": "power_est", "to": "power_profile", "kind": "dependency" },
+    { "from": "history", "to": "models", "kind": "dependency" },
+    { "from": "history", "to": "power_est", "kind": "dependency" },
+    { "from": "history", "to": "power_profile", "kind": "dependency" },
+    { "from": "worker", "to": "models", "kind": "dependency" },
+    { "from": "worker", "to": "ipc", "kind": "dependency" },
+    { "from": "ui", "to": "config", "kind": "dependency" },
+    { "from": "ui", "to": "models", "kind": "dependency" },
+    { "from": "ui", "to": "power_est", "kind": "dependency" },
+    { "from": "ui", "to": "power_profile", "kind": "dependency" },
+    { "from": "ui", "to": "history", "kind": "dependency" },
+    { "from": "ui", "to": "theme", "kind": "dependency" },
+    { "from": "ui", "to": "worker", "kind": "dependency" },
+    { "from": "preview", "to": "config", "kind": "dependency" },
+    { "from": "preview", "to": "models", "kind": "dependency" },
+    { "from": "preview", "to": "theme", "kind": "dependency" }
+  ]
+}

@@ -1,0 +1,56 @@
+[package]
+name = "openmidea-apk"
+version = "0.1.0"
+edition = "2021"
+description = "Matte tactile Android APK in pure Rust for Midea V3 ACs"
+
+[lib]
+name = "openmidea_apk"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "openmidea-apk"
+path = "src/main.rs"
+
+[dependencies]
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc", "block-padding"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+ecb = { version = "0.1", features = ["alloc", "block-padding"] }
+eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts"] }
+egui = "0.29"
+hex = "0.4"
+hmac = "0.12"
+md-5 = "0.10"
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+ureq = { version = "2.12", default-features = false, features = ["tls", "json"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6", features = ["native-activity"] }
+eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts", "android-native-activity"] }
+winit = { version = "0.30", features = ["android-native-activity"] }
+
+[package.metadata.android]
+package = "com.openmidea.app"
+resources = "res"
+build_targets = ["aarch64-linux-android"]
+
+[package.metadata.android.application]
+label = "OpenMidea"
+icon = "@mipmap/ic_launcher"
+
+[package.metadata.android.sdk]
+min_sdk_version = 24
+target_sdk_version = 34
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.ACCESS_NETWORK_STATE"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.ACCESS_WIFI_STATE"

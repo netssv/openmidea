@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Privacy Policy for OpenMidea, including data handling and Google API Services Limited Use disclosure.">
+  <title>Privacy Policy - OpenMidea</title>
+  <link rel="icon" type="image/png" href="openmidea-logo-120.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="index.html">
+        <img src="logo.png" alt="OpenMidea logo">
+        <span>OpenMidea</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="index.html">Home</a>
+        <a class="active" href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="card">
+        <h2>Privacy Policy</h2>
+        <p><strong>Effective date:</strong> December 23, 2026</p>
+        <p>
+          OpenMidea is designed for personal, local-first control of compatible Midea V3 air
+          conditioners. We do not collect, sell, rent, or transmit your personal information
+          to developer-operated or third-party servers.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>1. Data Handled by the Application</h2>
+        <ul>
+          <li><strong>Local configuration and LAN credentials:</strong> IP address, port, device identifier, local token, and local key required to communicate securely with your air conditioner over your Wi-Fi network.</li>
+          <li><strong>History and telemetry:</strong> temperature readings, operating modes, fan speeds, and locally calculated power estimates saved in the application's private storage.</li>
+          <li><strong>Optional Google Drive backup:</strong> if you explicitly connect a Google account, OpenMidea stores a copy of your settings, history, and (only when enabled) LAN credentials in <code>openmidea-backup.json</code> inside your own Google Drive account.</li>
+          <li><strong>OAuth credentials:</strong> any Client ID, Client Secret, or refresh token you configure is saved locally in <code>gdrive.json</code> on your device.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>2. Google API Services and Scope Usage</h2>
+        <p>
+          The optional backup feature requests only a single, minimal OAuth 2.0 scope:
+          <code>https://www.googleapis.com/auth/drive.appdata</code>.
+        </p>
+        <ul>
+          <li>Access is strictly restricted to the hidden <code>appDataFolder</code> belonging to OpenMidea in your Google Drive.</li>
+          <li>OpenMidea cannot see, list, read, modify, or delete any other files, emails, photos, or account data.</li>
+          <li>All network requests occur directly between your device and official Google OAuth 2.0 and Google Drive API endpoints over HTTPS.</li>
+          <li>OpenMidea's use and transfer of information received from Google APIs will adhere to the
+            <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+            including the Limited Use requirements.
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>3. Data Retention, Deletion, and Revocation</h2>
+        <p>
+          Because OpenMidea operates no central servers, you remain in full control of your data.
+          You may disable automatic synchronization, disconnect your Google account, or delete local
+          data from your device at any time. To revoke OAuth access directly, visit your
+          <a href="https://myaccount.google.com/permissions">Google Account Permissions</a> page.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>4. Changes to This Policy</h2>
+        <p>
+          If OpenMidea's data practices change in a future release, this page will be updated with
+          a revised effective date before the updated functionality is published.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <span>OpenMidea - Personal and open-source software</span>
+      <span><a href="index.html">Home</a> | <a href="terms.html">Terms of Service</a></span>
+    </footer>
+  </div>
+</body>
+</html>

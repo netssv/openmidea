@@ -1,0 +1,13 @@
+/target
+/android-app/target
+/artifacts/*.png
+*.apk
+*.aab
+*.swp
+*.keystore
+*.jks
+openmidea-*-backup.json
+device.json
+history.json
+config.json
+gdrive.json
