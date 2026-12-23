@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="OpenMidea is an open-source Rust utility for encrypted local LAN control of Midea V3 air conditioners with optional private Google Drive backups.">
+  <meta property="og:title" content="OpenMidea - Local Midea AC Control">
+  <meta property="og:description" content="Encrypted local LAN control for Midea V3 air conditioners with optional Google Drive appDataFolder backup and restore.">
+  <meta property="og:type" content="website">
+  <title>OpenMidea - Local Midea AC Control</title>
+  <link rel="icon" type="image/png" href="openmidea-logo-120.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="index.html">
+        <img src="logo.png" alt="OpenMidea logo">
+        <span>OpenMidea</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a class="active" href="index.html">Home</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <img src="logo.png" alt="OpenMidea logo">
+        <h1>OpenMidea</h1>
+        <p>
+          A lightweight Rust application for encrypted local LAN control of Midea V3 air
+          conditioners on desktop and Android, with optional backup and restore stored
+          directly inside your own Google Drive account.
+        </p>
+        <span class="badge">Local-first architecture | No third-party servers</span>
+      </section>
+
+      <section class="card">
+        <h2>Key Capabilities</h2>
+        <ul>
+          <li><strong>Encrypted LAN control:</strong> adjust target temperature, operating mode, fan speed, swing angle, and preset scenes directly over your local network.</li>
+          <li><strong>Local history and telemetry:</strong> records operating samples and power estimates inside the private storage directory of your device.</li>
+          <li><strong>Optional Google Drive backup:</strong> synchronizes your settings, history, and optional LAN credentials to a single hidden application file so you can restore your setup after reinstalling the app.</li>
+          <li><strong>No telemetry collection:</strong> OpenMidea does not operate any backend servers, analytics pipelines, or advertising SDKs.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Google OAuth Integration</h2>
+        <p>
+          When you opt in to Google Drive synchronization, OpenMidea uses the OAuth 2.0
+          Device Authorization flow and requests only the minimal scope
+          <code>https://www.googleapis.com/auth/drive.appdata</code>.
+        </p>
+        <p>
+          This scope grants access solely to a hidden application-specific folder
+          (<code>appDataFolder</code>) where OpenMidea stores <code>openmidea-backup.json</code>.
+          The application cannot view, list, modify, or delete any other file in your Google Drive.
+        </p>
+        <p>
+          Review the <a href="privacy.html">Privacy Policy</a> and
+          <a href="terms.html">Terms of Service</a> for complete details.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <span>OpenMidea - Personal and open-source software</span>
+      <span><a href="privacy.html">Privacy Policy</a> | <a href="terms.html">Terms of Service</a></span>
+    </footer>
+  </div>
+</body>
+</html>
