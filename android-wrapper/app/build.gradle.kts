@@ -11,7 +11,7 @@ android {
         applicationId = "com.openmidea.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 16777473
+        versionCode = 16777474
         versionName = "0.2.0"
 
         ndk {

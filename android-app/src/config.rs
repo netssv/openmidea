@@ -5,6 +5,35 @@ use std::path::PathBuf;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+pub enum Lang {
+    Es,
+    En,
+}
+
+impl Default for Lang {
+    fn default() -> Self {
+        Self::Es
+    }
+}
+
+impl Lang {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Es => "ES",
+            Self::En => "EN",
+        }
+    }
+
+    pub fn toggle(self) -> Self {
+        match self {
+            Self::Es => Self::En,
+            Self::En => Self::Es,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum ThemeMode {
     Matte,
     Light,
@@ -72,6 +101,8 @@ impl LanCredentials {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     #[serde(default)]
+    pub lang: Lang,
+    #[serde(default)]
     pub theme: ThemeMode,
     #[serde(default = "default_tariff")]
     pub tariff_per_kwh: f64,
@@ -114,6 +145,7 @@ fn default_sound() -> bool {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
+            lang: Lang::Es,
             theme: ThemeMode::Matte,
             tariff_per_kwh: default_tariff(),
             currency: default_currency(),

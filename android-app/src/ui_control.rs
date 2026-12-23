@@ -1,3 +1,5 @@
+use crate::config::Lang;
+use crate::i18n::tr;
 use crate::models::AcState;
 use crate::power_est::PowerSample;
 use crate::theme::{card_frame, Palette};
@@ -27,6 +29,7 @@ pub fn render_control_tab(
     p: Palette,
     st: &AcState,
     sample: PowerSample,
+    lang: Lang,
     send: &mut dyn FnMut(&str, &str),
 ) {
     // Hero temperature dial card
@@ -55,7 +58,8 @@ pub fn render_control_tab(
             });
             ui.add_space(6.0);
             let pwr_txt = format!(
-                "Consumo est. ~{:.0} W · {}",
+                "{} ~{:.0} W · {}",
+                tr(lang, "Consumo est.", "Est. power"),
                 sample.watts,
                 sample.phase.label()
             );
@@ -68,7 +72,7 @@ pub fn render_control_tab(
 
     // Mode card
     card_frame(p).show(ui, |ui| {
-        ui.label(RichText::new("MODO").color(p.muted).size(11.0).strong());
+        ui.label(RichText::new(tr(lang, "MODO", "MODE")).color(p.muted).size(11.0).strong());
         ui.add_space(4.0);
         render_mode_row(ui, p, &st.mode, st.power, send);
     });
@@ -78,10 +82,10 @@ pub fn render_control_tab(
     // Fan speed card with smart grey-out when TURBO is active
     card_frame(p).show(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("VENTILADOR").color(p.muted).size(11.0).strong());
+            ui.label(RichText::new(tr(lang, "VENTILADOR", "FAN")).color(p.muted).size(11.0).strong());
             if st.turbo {
                 ui.label(
-                    RichText::new("TURBO controla el ventilador")
+                    RichText::new(tr(lang, "TURBO controla el ventilador", "TURBO overrides fan speed"))
                         .color(p.ochre)
                         .size(11.0),
                 );
@@ -96,10 +100,10 @@ pub fn render_control_tab(
 
     // Swing card (vertical only — unit lacks motorized horizontal louvers)
     card_frame(p).show(ui, |ui| {
-        ui.label(RichText::new("OSCILACIÓN").color(p.muted).size(11.0).strong());
+        ui.label(RichText::new(tr(lang, "OSCILACIÓN", "SWING")).color(p.muted).size(11.0).strong());
         ui.horizontal_wrapped(|ui| {
             for (k, lbl) in [
-                ("off", "Fijo"),
+                ("off", tr(lang, "Fijo", "Fixed")),
                 ("vertical", "Vert."),
             ] {
                 if seg_btn(ui, p, lbl, st.swing_mode == k, st.power) {

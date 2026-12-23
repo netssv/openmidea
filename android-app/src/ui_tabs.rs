@@ -1,3 +1,5 @@
+use crate::config::Lang;
+use crate::i18n::tr;
 use crate::models::AcState;
 use crate::theme::{card_frame, Palette};
 use egui::{Button, RichText, Ui};
@@ -25,12 +27,17 @@ pub fn render_options_tab(
     ui: &mut Ui,
     p: Palette,
     st: &AcState,
+    lang: Lang,
     send: &mut dyn FnMut(&str, &str),
 ) {
     card_frame(p).show(ui, |ui| {
-        ui.label(RichText::new("POTENCIA (GEAR)").color(p.muted).size(11.0).strong());
+        ui.label(RichText::new(tr(lang, "POTENCIA (GEAR)", "POWER LIMIT (GEAR)")).color(p.muted).size(11.0).strong());
         ui.label(
-            RichText::new("Limita el techo de consumo del compresor inverter.")
+            RichText::new(tr(
+                lang,
+                "Limita el techo de consumo del compresor inverter.",
+                "Caps the inverter compressor power ceiling.",
+            ))
                 .color(p.muted)
                 .size(11.5),
         );
@@ -68,28 +75,28 @@ pub fn render_options_tab(
     ui.add_space(8.0);
 
     card_frame(p).show(ui, |ui| {
-        ui.label(RichText::new("FUNCIONES Y EXTRAS").color(p.muted).size(11.0).strong());
-        if toggle_row(ui, p, "ECO", "Ahorro de energía automático", st.eco) {
+        ui.label(RichText::new(tr(lang, "FUNCIONES Y EXTRAS", "FEATURES & EXTRAS")).color(p.muted).size(11.0).strong());
+        if toggle_row(ui, p, "ECO", tr(lang, "Ahorro de energía automático", "Automatic energy saving"), st.eco) {
             send("eco", if st.eco { "false" } else { "true" });
         }
         ui.separator();
-        if toggle_row(ui, p, "Turbo", "Máxima potencia temporal", st.turbo) {
+        if toggle_row(ui, p, "Turbo", tr(lang, "Máxima potencia temporal", "Temporary max power"), st.turbo) {
             send("turbo", if st.turbo { "false" } else { "true" });
         }
         ui.separator();
-        if toggle_row(ui, p, "Breeze Away", "Evita flujo de aire directo", st.breeze_away) {
+        if toggle_row(ui, p, "Breeze Away", tr(lang, "Evita flujo de aire directo", "Avoids direct airflow"), st.breeze_away) {
             send("breeze_away", if st.breeze_away { "false" } else { "true" });
         }
         ui.separator();
-        if toggle_row(ui, p, "Purificador", "Ionizador / filtro activo", st.purifier) {
+        if toggle_row(ui, p, tr(lang, "Purificador", "Purifier"), tr(lang, "Ionizador / filtro activo", "Ionizer / active filter"), st.purifier) {
             send("purifier", if st.purifier { "false" } else { "true" });
         }
         ui.separator();
-        if toggle_row(ui, p, "Pantalla LED", "Indicador numérico en la unidad", st.display_on) {
+        if toggle_row(ui, p, tr(lang, "Pantalla LED", "LED Display"), tr(lang, "Indicador numérico en la unidad", "Numeric display on unit"), st.display_on) {
             send("toggle_display", "true");
         }
         ui.separator();
-        if toggle_row(ui, p, "Sonido", "Pitidos al recibir comandos", st.sound) {
+        if toggle_row(ui, p, tr(lang, "Sonido", "Sound"), tr(lang, "Pitidos al recibir comandos", "Beeps on commands"), st.sound) {
             send("sound", if st.sound { "false" } else { "true" });
         }
     });

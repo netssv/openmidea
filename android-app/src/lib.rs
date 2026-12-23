@@ -5,6 +5,7 @@ mod gdrive;
 mod gdrive_native;
 mod history;
 mod history_model;
+mod i18n;
 mod midea_cloud;
 mod midea_cloud_http;
 mod midea_crypto;

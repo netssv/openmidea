@@ -1,5 +1,6 @@
 use crate::config::{data_dir, load_config, save_config, AppConfig, LanCredentials};
 use crate::history::{load_history, save_history, HistoryStore};
+use crate::i18n::tr;
 use crate::midea_cloud::LoginResult;
 use crate::midea_lan::spawn_worker;
 use crate::models::{AcState, WorkerCmd};
@@ -122,16 +123,17 @@ impl eframe::App for OpenMideaApp {
         }
 
         let sample = self.hist.live_sample(&self.state, &self.cfg.power);
-        match render_header(ctx, p, &self.state) {
+        match render_header(ctx, p, &self.state, self.cfg.lang) {
             ChromeAction::Refresh => self.trigger_refresh(),
             ChromeAction::TogglePower => self.send_one("power", if self.state.power { "false" } else { "true" }),
+            ChromeAction::ToggleLang => { self.cfg.lang = self.cfg.lang.toggle(); save_config(&self.dir, &self.cfg); }
             ChromeAction::ToggleSettings => {
                 save_history(&self.dir, &self.hist);
                 if self.tab == Tab::Settings { self.tab = self.last_tab; } else { self.last_tab = self.tab; self.tab = Tab::Settings; }
             }
             _ => {}
         }
-        if let ChromeAction::SelectTab(t) = render_nav_bar(ctx, p, self.tab) {
+        if let ChromeAction::SelectTab(t) = render_nav_bar(ctx, p, self.tab, self.cfg.lang) {
             if t != self.tab { save_history(&self.dir, &self.hist); }
             self.tab = t; self.last_tab = t;
         }
@@ -142,21 +144,21 @@ impl eframe::App for OpenMideaApp {
         egui::CentralPanel::default().frame(egui::Frame::none().fill(p.bg).inner_margin(egui::Margin::symmetric(12.0, 10.0))).show(ctx, |ui| {
             let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                 if let Some(until) = self.refreshing_until {
-                    if Instant::now() < until { ui.vertical_centered(|ui| { ui.label(egui::RichText::new("Actualizando...").color(p.accent).size(12.0).strong()); ui.add_space(6.0); }); }
+                    if Instant::now() < until { ui.vertical_centered(|ui| { ui.label(egui::RichText::new(tr(self.cfg.lang, "Actualizando...", "Refreshing...")).color(p.accent).size(12.0).strong()); ui.add_space(6.0); }); }
                     else { self.refreshing_until = None; }
                 } else if self.pull_dist > 14.0 {
-                    let msg = if self.pull_dist >= 58.0 { "Suelta para actualizar" } else { "Desliza hacia abajo para actualizar" };
+                    let msg = if self.pull_dist >= 58.0 { tr(self.cfg.lang, "Suelta para actualizar", "Release to refresh") } else { tr(self.cfg.lang, "Desliza hacia abajo para actualizar", "Pull down to refresh") };
                     ui.vertical_centered(|ui| { ui.label(egui::RichText::new(msg).color(p.muted).size(12.0)); ui.add_space(6.0); });
                 }
                 match self.tab {
                 Tab::Control => {
                     let mut pending = None;
-                    render_control_tab(ui, p, &self.state, sample, &mut |k, v| pending = Some((k.to_string(), v.to_string())));
+                    render_control_tab(ui, p, &self.state, sample, self.cfg.lang, &mut |k, v| pending = Some((k.to_string(), v.to_string())));
                     if let Some((k, v)) = pending { self.send_one(&k, &v); }
                 }
                 Tab::Options => {
                     let mut pending = None;
-                    render_options_tab(ui, p, &self.state, &mut |k, v| pending = Some((k.to_string(), v.to_string())));
+                    render_options_tab(ui, p, &self.state, self.cfg.lang, &mut |k, v| pending = Some((k.to_string(), v.to_string())));
                     if let Some((k, v)) = pending { self.send_one(&k, &v); }
                 }
                 Tab::Scenes => {

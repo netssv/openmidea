@@ -1,4 +1,5 @@
 use crate::config::{AppConfig, ThemeMode};
+use crate::i18n::{theme_label, tr};
 use crate::theme::{card_frame, Palette};
 use egui::{Align2, DragValue, FontId, RichText, Rounding, Sense, TextEdit, Ui};
 
@@ -25,18 +26,23 @@ pub fn render_settings_view(ui: &mut Ui, p: Palette, cfg: &mut AppConfig) -> Set
     };
 
     card_frame(p).show(ui, |ui| {
+        let lang = cfg.lang;
         ui.set_min_width(ui.available_width());
-        ui.label(RichText::new("CUENTA MIDEA").color(p.muted).size(11.0).strong());
+        ui.label(RichText::new(tr(lang, "CUENTA MIDEA", "MIDEA ACCOUNT")).color(p.muted).size(11.0).strong());
         ui.add_space(4.0);
         let status = if cfg.lan.is_complete() && !cfg.demo_mode {
-            format!("Vinculado · {}", cfg.lan.ip)
+            format!("{} · {}", tr(lang, "Vinculado", "Linked"), cfg.lan.ip)
         } else {
-            "Sin vincular (modo demo)".into()
+            tr(lang, "Sin vincular (modo demo)", "Unlinked (demo mode)").into()
         };
         let status_col = if cfg.lan.is_complete() && !cfg.demo_mode { p.sage } else { p.ochre };
         ui.label(RichText::new(status).color(status_col).size(13.0));
         ui.add_space(8.0);
-        let btn_lbl = if cfg.lan.is_complete() && !cfg.demo_mode { "Cambiar cuenta Midea" } else { "Iniciar sesión con Midea" };
+        let btn_lbl = if cfg.lan.is_complete() && !cfg.demo_mode {
+            tr(lang, "Cambiar cuenta Midea", "Switch Midea account")
+        } else {
+            tr(lang, "Iniciar sesión con Midea", "Sign in with Midea")
+        };
         if centered_button(ui, btn_lbl, p.accent, p.accent_ink) {
             act.open_login = true;
         }
@@ -45,8 +51,9 @@ pub fn render_settings_view(ui: &mut Ui, p: Palette, cfg: &mut AppConfig) -> Set
     ui.add_space(8.0);
 
     card_frame(p).show(ui, |ui| {
+        let lang = cfg.lang;
         ui.set_min_width(ui.available_width());
-        ui.label(RichText::new("APARIENCIA Y TARIFA").color(p.muted).size(11.0).strong());
+        ui.label(RichText::new(tr(lang, "APARIENCIA Y TARIFA", "APPEARANCE & RATE")).color(p.muted).size(11.0).strong());
         ui.add_space(4.0);
         let modes = [
             (ThemeMode::Matte, egui::Color32::from_rgb(0xd9, 0x6b, 0x38)),
@@ -69,7 +76,7 @@ pub fn render_settings_view(ui: &mut Ui, p: Palette, cfg: &mut AppConfig) -> Set
                 ui.painter().text(
                     egui::pos2(rect.left() + 26.0, rect.center().y),
                     Align2::LEFT_CENTER,
-                    mode.label(),
+                    theme_label(lang, mode),
                     FontId::proportional(12.5),
                     txt_col,
                 );
@@ -82,9 +89,9 @@ pub fn render_settings_view(ui: &mut Ui, p: Palette, cfg: &mut AppConfig) -> Set
         });
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.label("Moneda:");
+            ui.label(tr(lang, "Moneda:", "Currency:"));
             ui.add(TextEdit::singleline(&mut cfg.currency).desired_width(48.0));
-            ui.label("Tarifa/kWh:");
+            ui.label(tr(lang, "Tarifa/kWh:", "Rate/kWh:"));
             ui.add(DragValue::new(&mut cfg.tariff_per_kwh).speed(0.01).range(0.0..=5.0));
         });
     });
@@ -162,8 +169,8 @@ pub fn render_settings_view(ui: &mut Ui, p: Palette, cfg: &mut AppConfig) -> Set
 
     card_frame(p).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
-        ui.label(RichText::new("CONEXIÓN LAN MANUAL").color(p.muted).size(11.0).strong());
-        if ui.checkbox(&mut cfg.demo_mode, "Usar modo demo (sin conexión LAN)").changed() {
+        ui.label(RichText::new(tr(cfg.lang, "CONEXIÓN LAN MANUAL", "MANUAL LAN CONNECTION")).color(p.muted).size(11.0).strong());
+        if ui.checkbox(&mut cfg.demo_mode, tr(cfg.lang, "Usar modo demo (sin conexión LAN)", "Use demo mode (no LAN)")).changed() {
             act.save = true;
             act.reconnect = true;
         }
@@ -176,7 +183,7 @@ pub fn render_settings_view(ui: &mut Ui, p: Palette, cfg: &mut AppConfig) -> Set
             ui.label("Key"); ui.add(TextEdit::singleline(&mut cfg.lan.key_hex).password(true).desired_width(field_w)); ui.end_row();
         });
         ui.add_space(8.0);
-        if centered_button(ui, "Guardar y conectar", p.surface_hover, p.ink) {
+        if centered_button(ui, tr(cfg.lang, "Guardar y conectar", "Save & connect"), p.surface_hover, p.ink) {
             act.save = true;
             act.reconnect = true;
         }

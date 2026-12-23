@@ -1,4 +1,6 @@
 use crate::app::Tab;
+use crate::config::Lang;
+use crate::i18n::tr;
 use crate::models::AcState;
 use crate::theme::Palette;
 use egui::{Button, RichText, TopBottomPanel};
@@ -8,6 +10,7 @@ pub enum ChromeAction {
     Refresh,
     TogglePower,
     ToggleSettings,
+    ToggleLang,
     SelectTab(Tab),
 }
 
@@ -19,7 +22,7 @@ fn bottom_inset() -> f32 {
     if cfg!(target_os = "android") { 28.0 } else { 6.0 }
 }
 
-pub fn render_header(ctx: &egui::Context, p: Palette, st: &AcState) -> ChromeAction {
+pub fn render_header(ctx: &egui::Context, p: Palette, st: &AcState, lang: Lang) -> ChromeAction {
     let mut act = ChromeAction::None;
     TopBottomPanel::top("header")
         .frame(
@@ -67,13 +70,19 @@ pub fn render_header(ctx: &egui::Context, p: Palette, st: &AcState) -> ChromeAct
                     if ui.add(gear_btn).clicked() {
                         act = ChromeAction::ToggleSettings;
                     }
+                    let lang_btn = Button::new(RichText::new(lang.code()).size(11.5).strong().color(p.ink))
+                        .fill(p.bg)
+                        .min_size(egui::vec2(38.0, 34.0));
+                    if ui.add(lang_btn).clicked() {
+                        act = ChromeAction::ToggleLang;
+                    }
                 });
             });
         });
     act
 }
 
-pub fn render_nav_bar(ctx: &egui::Context, p: Palette, current: Tab) -> ChromeAction {
+pub fn render_nav_bar(ctx: &egui::Context, p: Palette, current: Tab, lang: Lang) -> ChromeAction {
     let mut act = ChromeAction::None;
     TopBottomPanel::bottom("nav_bar")
         .frame(
@@ -88,11 +97,11 @@ pub fn render_nav_bar(ctx: &egui::Context, p: Palette, current: Tab) -> ChromeAc
         )
         .show(ctx, |ui| {
             let items = [
-                (Tab::Control, "Control"),
-                (Tab::Options, "Opciones"),
-                (Tab::Scenes, "Escenas"),
-                (Tab::Status, "Estado"),
-                (Tab::History, "Historial"),
+                (Tab::Control, tr(lang, "Control", "Control")),
+                (Tab::Options, tr(lang, "Opciones", "Options")),
+                (Tab::Scenes, tr(lang, "Escenas", "Scenes")),
+                (Tab::Status, tr(lang, "Estado", "Status")),
+                (Tab::History, tr(lang, "Historial", "History")),
             ];
             let gap = 6.0;
             let w = ((ui.available_width() - gap * 4.0) / 5.0).max(48.0);
