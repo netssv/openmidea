@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "android-app/**"
+      - "android-wrapper/**"
       - ".github/workflows/build-android.yml"
   workflow_dispatch:
 
@@ -32,8 +33,13 @@ jobs:
       - name: Install NDK r26d & build-tools
         run: sdkmanager "ndk;26.3.11579264" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Install cargo-apk
-        run: cargo install cargo-apk --locked
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
 
       - name: Prepare release keystore
         env:
@@ -45,36 +51,33 @@ jobs:
           if [ -n "$OPENMIDEA_KEYSTORE_B64" ]; then
             echo "Using shared keystore from GitHub Secrets."
             echo "$OPENMIDEA_KEYSTORE_B64" | base64 -d > "$KS"
-            PASS="$OPENMIDEA_KEYSTORE_PASS"
-            USING_SHARED="true"
+            echo "OPENMIDEA_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+            echo "USING_SHARED=true" >> "$GITHUB_ENV"
           else
-            echo "::warning::No OPENMIDEA_KEYSTORE_B64 secret set; generating ephemeral keystore for this build."
-            PASS="openmidea-ci-ephemeral"
-            keytool -genkeypair -v -keystore "$KS" -alias openmidea \
-              -keyalg RSA -keysize 2048 -validity 365 \
-              -storepass "$PASS" -keypass "$PASS" \
-              -dname "CN=OpenMidea CI,O=OpenMidea,C=SV"
-            USING_SHARED="false"
+            echo "::warning::No OPENMIDEA_KEYSTORE_B64 secret set; APK will use debug signing."
+            echo "USING_SHARED=false" >> "$GITHUB_ENV"
           fi
-          printf '\n[package.metadata.android.signing.release]\npath = "%s"\nkeystore_password = "%s"\n' "$KS" "$PASS" >> android-app/Cargo.toml
-          echo "KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
-          echo "USING_SHARED=$USING_SHARED" >> "$GITHUB_ENV"
 
-      - name: Build APK (release)
+      - name: Build Rust native library (arm64-v8a)
         working-directory: android-app
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
-          ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/26.3.11579264
-        run: cargo apk build --release --lib
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/26.3.11579264
+        run: cargo ndk -t arm64-v8a -o ../android-wrapper/app/src/main/jniLibs build --release --lib
 
-      - name: Cleanup keystore & Cargo.toml
+      - name: Assemble signed APK (Gradle)
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          OPENMIDEA_KEYSTORE_PASS: ${{ secrets.OPENMIDEA_KEYSTORE_PASS }}
+          OPENMIDEA_KEY_ALIAS: ${{ secrets.OPENMIDEA_KEY_ALIAS }}
+        run: gradle -p android-wrapper :app:assembleRelease --no-daemon
+
+      - name: Cleanup keystore
         if: always()
-        run: |
-          git checkout -- android-app/Cargo.toml || true
-          rm -f "$RUNNER_TEMP/openmidea-release.keystore"
+        run: rm -f "$RUNNER_TEMP/openmidea-release.keystore"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: openmidea-apk
-          path: android-app/target/release/apk/*.apk
+          path: android-wrapper/app/build/outputs/apk/release/*.apk

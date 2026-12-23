@@ -150,9 +150,8 @@ fn find_file_id(access_token: &str) -> Result<Option<String>, String> {
     Ok(v["files"].as_array().and_then(|a| a.first()).and_then(|f| f["id"].as_str()).map(str::to_string))
 }
 
-pub fn upload_backup(cfg: &GDriveConfig, payload: &str) -> Result<String, String> {
-    let token = refresh_access_token(cfg)?;
-    let existing = if !cfg.file_id.is_empty() { Some(cfg.file_id.clone()) } else { find_file_id(&token)? };
+pub fn upload_backup_with_token(token: &str, file_id: &str, payload: &str) -> Result<String, String> {
+    let existing = if !file_id.is_empty() { Some(file_id.to_string()) } else { find_file_id(token)? };
     if let Some(id) = existing {
         let url = format!("{UPLOAD_URL}/{id}?uploadType=media&fields=id");
         if let Ok(r) = ureq::request("PATCH", &url)
@@ -179,11 +178,14 @@ pub fn upload_backup(cfg: &GDriveConfig, payload: &str) -> Result<String, String
     v["id"].as_str().map(str::to_string).ok_or_else(|| "Google Drive no devolvió file_id.".into())
 }
 
-pub fn download_backup(cfg: &GDriveConfig) -> Result<(String, String), String> {
-    let token = refresh_access_token(cfg)?;
-    let id = match find_file_id(&token)? {
+pub fn upload_backup(cfg: &GDriveConfig, payload: &str) -> Result<String, String> {
+    upload_backup_with_token(&refresh_access_token(cfg)?, &cfg.file_id, payload)
+}
+
+pub fn download_backup_with_token(token: &str, file_id: &str) -> Result<(String, String), String> {
+    let id = match find_file_id(token)? {
         Some(found) => found,
-        None if !cfg.file_id.is_empty() => cfg.file_id.clone(),
+        None if !file_id.is_empty() => file_id.to_string(),
         None => return Err("No hay respaldo en Google Drive todavía.".into()),
     };
     let raw = ureq::get(&format!("{FILES_URL}/{id}?alt=media"))
@@ -191,4 +193,8 @@ pub fn download_backup(cfg: &GDriveConfig) -> Result<(String, String), String> {
         .call().map_err(parse_err_response)?
         .into_string().map_err(|e| format!("Error al leer archivo: {e}"))?;
     Ok((id, raw))
+}
+
+pub fn download_backup(cfg: &GDriveConfig) -> Result<(String, String), String> {
+    download_backup_with_token(&refresh_access_token(cfg)?, &cfg.file_id)
 }

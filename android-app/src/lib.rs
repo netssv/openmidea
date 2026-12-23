@@ -2,6 +2,7 @@ mod app;
 mod app_async;
 mod config;
 mod gdrive;
+mod gdrive_native;
 mod history;
 mod history_model;
 mod midea_cloud;
