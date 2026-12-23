@@ -53,6 +53,7 @@ impl OpenMideaApp {
         let cfg = load_config(&dir);
         apply_theme(&cc.egui_ctx, cfg.theme);
         let hist = load_history(&dir);
+        let gdrive = GDriveState::load(&dir);
         let scenes = load_scenes(&dir);
         let show_login = !cfg.lan.is_complete();
         let (tx_cmd, rx_state) = if !cfg.demo_mode && cfg.lan.is_complete() {
@@ -65,7 +66,7 @@ impl OpenMideaApp {
         let mut state = AcState::sample_demo();
         state.sound = cfg.sound;
         Self {
-            dir, cfg, state, hist, hist_io: HistoryIoState::default(), gdrive: GDriveState::load(&dir), scenes, scene_ed: SceneEditorState::default(), tab: Tab::Control, last_tab: Tab::Control,
+            dir, cfg, state, hist, hist_io: HistoryIoState::default(), gdrive, scenes, scene_ed: SceneEditorState::default(), tab: Tab::Control, last_tab: Tab::Control,
             show_login, tx_cmd, rx_state, rx_login: None, rx_pick: None, login,
             pull_dist: 0.0, refreshing_until: None,
             last_tick: Instant::now(), last_poll: Instant::now(), last_save: Instant::now(),
