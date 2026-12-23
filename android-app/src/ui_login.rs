@@ -1,9 +1,13 @@
 use crate::midea_cloud::{CloudDevice, CloudSession};
 use crate::theme::{card_frame, Palette};
-use egui::{Align, Align2, FontId, Layout, Margin, Rect, RichText, Rounding, Sense, Stroke, TextEdit, Ui};
+use crate::ui_gdrive::GDriveState;
+use crate::ui_login_google::{render_google_login_card, render_login_tabs, LoginTab};
+use egui::{Align, Align2, FontId, Layout, Margin, RichText, Rounding, Sense, Stroke, TextEdit, Ui};
+use std::path::Path;
 
 #[derive(Default)]
 pub struct LoginForm {
+    pub tab: LoginTab,
     pub email: String,
     pub password: String,
     pub show_password: bool,
@@ -52,7 +56,9 @@ fn draw_brand_mark(ui: &mut Ui, p: Palette) {
     }
 }
 
-pub fn render_login_screen(ui: &mut Ui, p: Palette, form: &mut LoginForm) -> LoginAction {
+pub fn render_login_screen(
+    ui: &mut Ui, p: Palette, form: &mut LoginForm, dir: &Path, gdrive: &mut GDriveState,
+) -> LoginAction {
     let mut act = LoginAction::None;
     let total_w = ui.available_width();
     let max_w = total_w.min(380.0);
@@ -66,74 +72,60 @@ pub fn render_login_screen(ui: &mut Ui, p: Palette, form: &mut LoginForm) -> Log
             ui.add_space(14.0);
             ui.label(RichText::new("OPENMIDEA").color(p.ink).size(22.0).strong());
             ui.add_space(4.0);
-            ui.label(RichText::new("Inicia sesión con tu cuenta MSmartHome").color(p.muted).size(13.0));
+            ui.label(RichText::new("Conecta tu aire con Midea o restaura con Google").color(p.muted).size(12.5));
         });
 
-        ui.add_space(28.0);
+        ui.add_space(20.0);
 
         if let Some(session) = form.session.clone() {
             act = render_device_picker(ui, p, form, &session);
         } else {
-            card_frame(p).inner_margin(Margin::same(18.0)).show(ui, |ui| {
-                ui.set_min_width(ui.available_width());
-                ui.label(RichText::new("CORREO ELECTRÓNICO").color(p.muted).size(11.0).strong());
-                ui.add_space(4.0);
-                ui.add(
-                    TextEdit::singleline(&mut form.email)
-                        .hint_text("tu@correo.com")
-                        .margin(Margin::symmetric(12.0, 12.0))
-                        .desired_width(ui.available_width()),
-                );
+            render_login_tabs(ui, p, &mut form.tab);
+            ui.add_space(12.0);
+            if form.tab == LoginTab::Google {
+                render_google_login_card(ui, p, dir, gdrive);
+            } else {
+                card_frame(p).inner_margin(Margin::same(18.0)).show(ui, |ui| {
+                    ui.set_min_width(ui.available_width());
+                    ui.label(RichText::new("CORREO ELECTRÓNICO").color(p.muted).size(11.0).strong());
+                    ui.add_space(4.0);
+                    ui.add(TextEdit::singleline(&mut form.email).hint_text("tu@correo.com").margin(Margin::symmetric(12.0, 12.0)).desired_width(ui.available_width()));
 
-                ui.add_space(14.0);
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("CONTRASEÑA").color(p.muted).size(11.0).strong());
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let toggle = if form.show_password { "Ocultar" } else { "Mostrar" };
-                        if ui.link(RichText::new(toggle).color(p.accent).size(11.5)).clicked() {
-                            form.show_password = !form.show_password;
-                        }
+                    ui.add_space(14.0);
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("CONTRASEÑA").color(p.muted).size(11.0).strong());
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui.link(RichText::new(if form.show_password { "Ocultar" } else { "Mostrar" }).color(p.accent).size(11.5)).clicked() {
+                                form.show_password = !form.show_password;
+                            }
+                        });
                     });
+                    ui.add_space(4.0);
+                    ui.add(TextEdit::singleline(&mut form.password).password(!form.show_password).hint_text("Contraseña de MSmartHome").margin(Margin::symmetric(12.0, 12.0)).desired_width(ui.available_width()));
+
+                    ui.add_space(18.0);
+                    if primary_button(ui, p, if form.busy { "Iniciando sesión..." } else { "Iniciar sesión" }, !form.busy) {
+                        act = LoginAction::Submit;
+                    }
+                    if !form.status.is_empty() {
+                        ui.add_space(10.0);
+                        ui.vertical_centered(|ui| {
+                            ui.label(RichText::new(&form.status).color(if form.status_ok { p.sage } else { p.brick }).size(12.0));
+                        });
+                    }
                 });
-                ui.add_space(4.0);
-                ui.add(
-                    TextEdit::singleline(&mut form.password)
-                        .password(!form.show_password)
-                        .hint_text("Contraseña de MSmartHome")
-                        .margin(Margin::symmetric(12.0, 12.0))
-                        .desired_width(ui.available_width()),
-                );
-
-                ui.add_space(18.0);
-                let label = if form.busy { "Iniciando sesión..." } else { "Iniciar sesión" };
-                if primary_button(ui, p, label, !form.busy) {
-                    act = LoginAction::Submit;
-                }
-
-                if !form.status.is_empty() {
-                    ui.add_space(10.0);
-                    let col = if form.status_ok { p.sage } else { p.brick };
-                    ui.vertical_centered(|ui| {
-                        ui.label(RichText::new(&form.status).color(col).size(12.0));
-                    });
-                }
-            });
+            }
 
             ui.add_space(18.0);
             ui.vertical_centered(|ui| {
                 ui.label(RichText::new("El Device ID y las claves LAN se obtienen automáticamente.").color(p.muted).size(11.5));
                 ui.add_space(14.0);
-                if ui.link(RichText::new("Continuar en modo demo").color(p.ink).size(13.0)).clicked() {
-                    act = LoginAction::UseDemo;
-                }
+                if ui.link(RichText::new("Continuar en modo demo").color(p.ink).size(13.0)).clicked() { act = LoginAction::UseDemo; }
                 ui.add_space(6.0);
-                if ui.link(RichText::new("Configuración manual").color(p.muted).size(12.0)).clicked() {
-                    act = LoginAction::OpenManual;
-                }
+                if ui.link(RichText::new("Configuración manual").color(p.muted).size(12.0)).clicked() { act = LoginAction::OpenManual; }
             });
         }
     });
-    let _ = Rect::NOTHING;
     act
 }
 

@@ -77,7 +77,12 @@ impl OpenMideaApp {
 impl eframe::App for OpenMideaApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_async();
-        if self.gdrive.tick(&self.dir, &mut self.cfg, &mut self.hist) { self.reconnect(); }
+        if self.gdrive.tick(&self.dir, &mut self.cfg, &mut self.hist) {
+            if self.show_login && self.cfg.lan.is_complete() {
+                self.cfg.demo_mode = false; self.show_login = false; self.tab = Tab::Control; save_config(&self.dir, &self.cfg);
+            }
+            self.reconnect();
+        }
         let dt = self.last_tick.elapsed().as_secs_f64();
         if dt >= 1.0 {
             self.hist.record_tick(&self.state, &self.cfg.power, dt);
@@ -101,7 +106,7 @@ impl eframe::App for OpenMideaApp {
         if self.show_login {
             egui::CentralPanel::default().frame(egui::Frame::none().fill(p.bg).inner_margin(egui::Margin::symmetric(14.0, 48.0))).show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    let act = render_login_screen(ui, p, &mut self.login);
+                    let act = render_login_screen(ui, p, &mut self.login, &self.dir, &mut self.gdrive);
                     self.handle_login_action(act);
                 });
             });
@@ -175,6 +180,8 @@ impl eframe::App for OpenMideaApp {
                     if act.save { save_config(&self.dir, &self.cfg); }
                     if act.reconnect { self.reconnect(); }
                     if act.open_login { self.show_login = true; }
+                    ui.add_space(8.0);
+                    render_gdrive_card(ui, p, &self.dir, &self.cfg, &self.hist, &mut self.gdrive);
                 }
             }});
             if scroll.state.offset.y <= 1.0 && ptr_down && drag_dy > 0.0 {

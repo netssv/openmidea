@@ -27,6 +27,7 @@ mod ui_gdrive;
 mod ui_history;
 mod ui_history_io;
 mod ui_login;
+mod ui_login_google;
 mod ui_mode;
 mod ui_scene_editor;
 mod ui_scenes;
