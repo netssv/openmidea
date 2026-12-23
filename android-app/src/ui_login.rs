@@ -2,7 +2,8 @@ use crate::midea_cloud::{CloudDevice, CloudSession};
 use crate::theme::{card_frame, Palette};
 use crate::ui_gdrive::GDriveState;
 use crate::ui_login_google::{render_google_login_card, render_login_tabs, LoginTab};
-use egui::{Align, Align2, FontId, Layout, Margin, RichText, Rounding, Sense, Stroke, TextEdit, Ui};
+use crate::ui_splash::draw_openmidea_logo;
+use egui::{Align, Align2, FontId, Layout, Margin, RichText, Rounding, Sense, TextEdit, Ui};
 use std::path::Path;
 
 #[derive(Default)]
@@ -43,19 +44,6 @@ fn primary_button(ui: &mut Ui, p: Palette, label: &str, enabled: bool) -> bool {
     enabled && resp.clicked()
 }
 
-fn draw_brand_mark(ui: &mut Ui, p: Palette) {
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(56.0, 56.0), Sense::hover());
-    ui.painter().rect(rect, Rounding::same(16.0), p.surface, Stroke::new(1.0_f32, p.border));
-    let c = rect.center();
-    let w = 26.0;
-    for (i, dy) in [-8.0_f32, 0.0, 8.0].iter().enumerate() {
-        let len = if i == 1 { w } else { w - 6.0 };
-        let col = if i == 2 { p.accent } else { p.ink };
-        let y = c.y + dy;
-        ui.painter().line_segment([egui::pos2(c.x - len * 0.5, y), egui::pos2(c.x + len * 0.5, y)], Stroke::new(2.6_f32, col));
-    }
-}
-
 pub fn render_login_screen(
     ui: &mut Ui, p: Palette, form: &mut LoginForm, dir: &Path, gdrive: &mut GDriveState,
 ) -> LoginAction {
@@ -68,7 +56,7 @@ pub fn render_login_screen(
     ui.add_space(top_pad);
     egui::Frame::none().inner_margin(Margin::symmetric(side, 0.0)).show(ui, |ui| {
         ui.vertical_centered(|ui| {
-            draw_brand_mark(ui, p);
+            draw_openmidea_logo(ui, p, 64.0);
             ui.add_space(14.0);
             ui.label(RichText::new("OPENMIDEA").color(p.ink).size(22.0).strong());
             ui.add_space(4.0);

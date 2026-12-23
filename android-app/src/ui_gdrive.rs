@@ -6,6 +6,7 @@ use crate::gdrive::{
 use crate::history::HistoryStore;
 use crate::theme::{card_frame, Palette};
 use crate::ui_history_io::{apply_import_json, build_export_json};
+use crate::ui_splash::draw_google_logo;
 use chrono::Local;
 use egui::{RichText, TextEdit, Ui};
 use std::path::Path;
@@ -170,6 +171,8 @@ pub fn render_gdrive_card(
     card_frame(p).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
         ui.horizontal(|ui| {
+            let (g_rect, _) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), egui::Sense::hover());
+            draw_google_logo(ui.painter(), g_rect.center(), 6.8);
             ui.label(RichText::new("SINCRONIZAR CON GOOGLE DRIVE").color(p.muted).size(11.0).strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.small_button(if gd.open { "Ocultar" } else { "Abrir" }).clicked() { gd.open = !gd.open; }

@@ -1,6 +1,7 @@
 use crate::theme::{card_frame, Palette};
 use crate::ui_gdrive::GDriveState;
-use egui::{Align2, FontId, Margin, RichText, Rounding, Sense, Stroke, Ui};
+use crate::ui_splash::draw_google_logo;
+use egui::{Align2, FontId, Margin, Pos2, RichText, Rounding, Sense, Stroke, Ui};
 use std::path::Path;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -15,14 +16,21 @@ pub fn render_login_tabs(ui: &mut Ui, p: Palette, tab: &mut LoginTab) {
     let w = ((ui.available_width() - gap) * 0.5).max(100.0);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
-        for (val, label) in [(LoginTab::Midea, "Por Midea"), (LoginTab::Google, "Con Google")] {
+        for (val, label, with_g) in [(LoginTab::Midea, "Por Midea", false), (LoginTab::Google, "Con Google", true)] {
             let active = *tab == val;
-            let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 40.0), Sense::click());
+            let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 42.0), Sense::click());
             let fill = if active { p.accent } else { p.surface };
             let stroke = Stroke::new(1.0_f32, if active { p.accent } else { p.border });
             ui.painter().rect(rect, Rounding::same(10.0), fill, stroke);
             let col = if active { p.ink } else { p.muted };
-            ui.painter().text(rect.center(), Align2::CENTER_CENTER, label, FontId::proportional(13.5), col);
+            if with_g {
+                let badge_c = Pos2::new(rect.center().x - 42.0, rect.center().y);
+                ui.painter().circle_filled(badge_c, 10.5, egui::Color32::WHITE);
+                draw_google_logo(ui.painter(), badge_c, 7.2);
+                ui.painter().text(Pos2::new(rect.center().x + 10.0, rect.center().y), Align2::CENTER_CENTER, label, FontId::proportional(13.5), col);
+            } else {
+                ui.painter().text(rect.center(), Align2::CENTER_CENTER, label, FontId::proportional(13.5), col);
+            }
             if resp.clicked() { *tab = val; }
         }
     });
@@ -33,14 +41,21 @@ fn google_primary_button(ui: &mut Ui, p: Palette, label: &str, enabled: bool) ->
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 46.0), if enabled { Sense::click() } else { Sense::hover() });
     let fill = if !enabled { p.surface_hover } else if resp.is_pointer_button_down_on() { p.ochre } else { p.accent };
     ui.painter().rect_filled(rect, Rounding::same(12.0), fill);
-    ui.painter().text(rect.center(), Align2::CENTER_CENTER, label, FontId::proportional(14.5), if enabled { p.ink } else { p.muted });
+    let badge_c = Pos2::new(rect.left() + 26.0, rect.center().y);
+    ui.painter().circle_filled(badge_c, 11.5, egui::Color32::WHITE);
+    draw_google_logo(ui.painter(), badge_c, 7.8);
+    ui.painter().text(Pos2::new(rect.center().x + 8.0, rect.center().y), Align2::CENTER_CENTER, label, FontId::proportional(14.0), if enabled { p.ink } else { p.muted });
     enabled && resp.clicked()
 }
 
 pub fn render_google_login_card(ui: &mut Ui, p: Palette, dir: &Path, gd: &mut GDriveState) {
     card_frame(p).inner_margin(Margin::same(18.0)).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
-        ui.label(RichText::new("RESTAURAR CON GOOGLE DRIVE").color(p.muted).size(11.0).strong());
+        ui.horizontal(|ui| {
+            let (g_rect, _) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), Sense::hover());
+            draw_google_logo(ui.painter(), g_rect.center(), 7.0);
+            ui.label(RichText::new("RESTAURAR CON GOOGLE DRIVE").color(p.muted).size(11.0).strong());
+        });
         ui.add_space(4.0);
         ui.label(
             RichText::new("Recupera tu token de Midea y tu historial desde tu carpeta privada de Google Drive.")

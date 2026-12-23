@@ -32,6 +32,7 @@ mod ui_mode;
 mod ui_scene_editor;
 mod ui_scenes;
 mod ui_settings;
+mod ui_splash;
 mod ui_status;
 mod ui_swing;
 mod ui_tabs;

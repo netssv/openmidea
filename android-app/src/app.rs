@@ -13,6 +13,7 @@ use crate::ui_history_io::{render_history_io_card, HistoryIoState};
 use crate::ui_login::{render_login_screen, LoginForm};
 use crate::ui_scenes::{render_scenes_tab, SceneEditorState};
 use crate::ui_settings::render_settings_view;
+use crate::ui_splash::render_splash;
 use crate::ui_status::render_status_tab;
 use crate::ui_tabs::render_options_tab;
 use chrono::Local;
@@ -35,6 +36,7 @@ pub struct OpenMideaApp {
     pub(crate) tab: Tab,
     pub(crate) last_tab: Tab,
     pub(crate) show_login: bool,
+    pub(crate) splash_start: Option<Instant>,
     pub(crate) tx_cmd: Option<Sender<WorkerCmd>>,
     pub(crate) rx_state: Option<Receiver<AcState>>,
     pub(crate) rx_login: Option<Receiver<Result<LoginResult, String>>>,
@@ -56,18 +58,18 @@ impl OpenMideaApp {
         let gdrive = GDriveState::load(&dir);
         let scenes = load_scenes(&dir);
         let show_login = !cfg.lan.is_complete();
-        let (tx_cmd, rx_state) = if !cfg.demo_mode && cfg.lan.is_complete() {
+        let (mut tx_cmd, mut rx_state) = (None, None);
+        if !cfg.demo_mode && cfg.lan.is_complete() {
             let (tx, rx) = spawn_worker(cfg.lan.clone(), cfg.sound);
-            let _ = tx.send(WorkerCmd::Refresh);
-            (Some(tx), Some(rx))
-        } else { (None, None) };
+            let _ = tx.send(WorkerCmd::Refresh); tx_cmd = Some(tx); rx_state = Some(rx);
+        }
         let mut login = LoginForm::default();
         login.manual_ip = cfg.lan.ip.clone();
         let mut state = AcState::sample_demo();
         state.sound = cfg.sound;
         Self {
             dir, cfg, state, hist, hist_io: HistoryIoState::default(), gdrive, scenes, scene_ed: SceneEditorState::default(), tab: Tab::Control, last_tab: Tab::Control,
-            show_login, tx_cmd, rx_state, rx_login: None, rx_pick: None, login,
+            show_login, splash_start: Some(Instant::now()), tx_cmd, rx_state, rx_login: None, rx_pick: None, login,
             pull_dist: 0.0, refreshing_until: None,
             last_tick: Instant::now(), last_poll: Instant::now(), last_save: Instant::now(),
         }
@@ -103,6 +105,10 @@ impl eframe::App for OpenMideaApp {
         if self.last_save.elapsed() >= Duration::from_secs(60) { save_history(&self.dir, &self.hist); self.last_save = Instant::now(); }
 
         let p = palette(self.cfg.theme);
+        if let Some(t) = self.splash_start {
+            let done = egui::CentralPanel::default().frame(egui::Frame::none().fill(p.bg)).show(ctx, |ui| render_splash(ui, p, t.elapsed().as_secs_f32())).inner;
+            if done { self.splash_start = None; } else { ctx.request_repaint_after(Duration::from_millis(33)); return; }
+        }
         if self.show_login {
             egui::CentralPanel::default().frame(egui::Frame::none().fill(p.bg).inner_margin(egui::Margin::symmetric(14.0, 48.0))).show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
@@ -129,26 +135,17 @@ impl eframe::App for OpenMideaApp {
             self.tab = t; self.last_tab = t;
         }
 
-        let ptr_down = ctx.input(|i| i.pointer.primary_down());
-        let ptr_rel = ctx.input(|i| i.pointer.primary_released());
-        let drag_dy = ctx.input(|i| i.pointer.delta().y);
+        let (ptr_down, ptr_rel, drag_dy) = ctx.input(|i| (i.pointer.primary_down(), i.pointer.primary_released(), i.pointer.delta().y));
         let mut do_refresh = false;
 
         egui::CentralPanel::default().frame(egui::Frame::none().fill(p.bg).inner_margin(egui::Margin::symmetric(12.0, 10.0))).show(ctx, |ui| {
             let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                 if let Some(until) = self.refreshing_until {
-                    if Instant::now() < until {
-                        ui.vertical_centered(|ui| {
-                            ui.label(egui::RichText::new("Actualizando...").color(p.accent).size(12.0).strong());
-                            ui.add_space(6.0);
-                        });
-                    } else { self.refreshing_until = None; }
+                    if Instant::now() < until { ui.vertical_centered(|ui| { ui.label(egui::RichText::new("Actualizando...").color(p.accent).size(12.0).strong()); ui.add_space(6.0); }); }
+                    else { self.refreshing_until = None; }
                 } else if self.pull_dist > 14.0 {
                     let msg = if self.pull_dist >= 58.0 { "Suelta para actualizar" } else { "Desliza hacia abajo para actualizar" };
-                    ui.vertical_centered(|ui| {
-                        ui.label(egui::RichText::new(msg).color(p.muted).size(12.0));
-                        ui.add_space(6.0);
-                    });
+                    ui.vertical_centered(|ui| { ui.label(egui::RichText::new(msg).color(p.muted).size(12.0)); ui.add_space(6.0); });
                 }
                 match self.tab {
                 Tab::Control => {
