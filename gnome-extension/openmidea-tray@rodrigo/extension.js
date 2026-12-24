@@ -89,6 +89,10 @@ export default class MideaHudTrayExtension extends Extension {
                 } else if (typeof data.tray_label === 'string') {
                     next = data.tray_label;
                 }
+                if (typeof data.watts === 'number' && Number.isFinite(data.watts)) {
+                    const w = Math.max(0, Math.round(data.watts));
+                    next += w >= 1000 ? ` · ${(w / 1000).toFixed(1)}kW` : ` · ${w}W`;
+                }
             }
             if (this._label) {
                 this._label.set_text(next);

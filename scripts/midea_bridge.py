@@ -11,63 +11,42 @@ from msmart.device import AirConditioner as AC
 
 CFG_PATH = Path.home() / ".config" / "midea" / "device.json"
 
-MODE_MAP = {
-    "auto": AC.OperationalMode.AUTO,
-    "cool": AC.OperationalMode.COOL,
-    "dry": AC.OperationalMode.DRY,
-    "fan": AC.OperationalMode.FAN_ONLY,
-    "fan_only": AC.OperationalMode.FAN_ONLY,
-}
-MODE_NAMES = {
-    1: "auto",
-    2: "cool",
-    3: "dry",
-    5: "fan",
-}
-FAN_MAP = {
-    "silent": AC.FanSpeed.SILENT,
-    "low": AC.FanSpeed.LOW,
-    "medium": AC.FanSpeed.MEDIUM,
-    "high": AC.FanSpeed.HIGH,
-    "max": AC.FanSpeed.MAX,
-    "auto": AC.FanSpeed.AUTO,
-}
-FAN_NAMES = {
-    20: "silent",
-    40: "low",
-    60: "medium",
-    80: "high",
-    100: "max",
-    102: "auto",
-}
-SWING_MAP = {
-    "off": AC.SwingMode.OFF,
-    "horizontal": AC.SwingMode.HORIZONTAL,
-    "vertical": AC.SwingMode.VERTICAL,
-    "both": AC.SwingMode.BOTH,
-}
-SWING_NAMES = {
-    0: "off",
-    3: "horizontal",
-    12: "vertical",
-    15: "both",
-}
-GEAR_MAP = {
-    "100": AC.RateSelect.OFF,
-    "off": AC.RateSelect.OFF,
-    "75": AC.RateSelect.GEAR_75,
-    "50": AC.RateSelect.GEAR_50,
-}
+MODE_MAP = {"auto": AC.OperationalMode.AUTO, "cool": AC.OperationalMode.COOL, "dry": AC.OperationalMode.DRY, "fan": AC.OperationalMode.FAN_ONLY, "fan_only": AC.OperationalMode.FAN_ONLY}
+MODE_NAMES = {1: "auto", 2: "cool", 3: "dry", 5: "fan"}
+FAN_MAP = {"silent": AC.FanSpeed.SILENT, "low": AC.FanSpeed.LOW, "medium": AC.FanSpeed.MEDIUM, "high": AC.FanSpeed.HIGH, "max": AC.FanSpeed.MAX, "auto": AC.FanSpeed.AUTO}
+FAN_NAMES = {20: "silent", 40: "low", 60: "medium", 80: "high", 100: "max", 102: "auto"}
+SWING_MAP = {"off": AC.SwingMode.OFF, "horizontal": AC.SwingMode.HORIZONTAL, "vertical": AC.SwingMode.VERTICAL, "both": AC.SwingMode.BOTH}
+SWING_NAMES = {0: "off", 3: "horizontal", 12: "vertical", 15: "both"}
+GEAR_MAP = {"100": AC.RateSelect.OFF, "off": AC.RateSelect.OFF, "75": AC.RateSelect.GEAR_75, "50": AC.RateSelect.GEAR_50}
 
 
 def parse_bool(val: str) -> bool:
     return val.strip().lower() in ("1", "true", "yes", "on")
 
 
+def _opt_int(val):
+    if val is None:
+        return None
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        return None
+
+
+def _opt_float(val):
+    if val is None:
+        return None
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return None
+
+
 def serialize_state(dev: AC, cfg: dict, sync_ms: int) -> dict:
     mode_val = int(dev.operational_mode) if dev.operational_mode is not None else 2
     fan_val = int(dev.fan_speed) if dev.fan_speed is not None else 102
     swing_val = int(dev.swing_mode) if dev.swing_mode is not None else 0
+    v_angle = _opt_int(getattr(dev, "vertical_swing_angle", 0)) or 0
     return {
         "online": bool(dev.online),
         "ip": cfg["ip"],
@@ -85,6 +64,7 @@ def serialize_state(dev: AC, cfg: dict, sync_ms: int) -> dict:
         "mode": MODE_NAMES.get(mode_val, "cool"),
         "fan_speed": FAN_NAMES.get(fan_val, "auto"),
         "swing_mode": SWING_NAMES.get(swing_val, "off"),
+        "vertical_swing_angle": v_angle,
         "eco": bool(getattr(dev, "eco", False)),
         "rate_select": int(getattr(dev, "rate_select", 100) or 100),
         "turbo": bool(getattr(dev, "turbo", False)),
@@ -94,6 +74,14 @@ def serialize_state(dev: AC, cfg: dict, sync_ms: int) -> dict:
         "sound": bool(getattr(dev, "sound", False)),
         "error_code": int(getattr(dev, "error_code", 0) or 0),
         "error": None,
+        "compressor_freq_hz": _opt_int(getattr(dev, "compressor_frequency", None)),
+        "compressor_current_a": _opt_int(getattr(dev, "compressor_current", None)),
+        "compressor_voltage_v": _opt_int(getattr(dev, "compressor_voltage", None)),
+        "indoor_coil_temp": _opt_float(getattr(dev, "indoor_coil_temperature", None)),
+        "outdoor_coil_temp": _opt_float(getattr(dev, "outdoor_coil_temperature", None)),
+        "discharge_temp": _opt_int(getattr(dev, "discharge_pipe_temperature", None)),
+        "indoor_fan_rpm": _opt_int(getattr(dev, "indoor_fan_speed", None)),
+        "outdoor_fan_rpm": _opt_int(getattr(dev, "outdoor_fan_speed", None)),
     }
 
 
@@ -109,6 +97,9 @@ def apply_pair(dev: AC, key: str, val: str) -> bool:
         dev.fan_speed = FAN_MAP[val.lower()]
     elif key == "swing_mode" and val.lower() in SWING_MAP:
         dev.swing_mode = SWING_MAP[val.lower()]
+    elif key == "vertical_swing_angle":
+        raw = int(val)
+        dev.vertical_swing_angle = AC.SwingAngle(raw)
     elif key == "eco":
         dev.eco = parse_bool(val)
     elif key == "rate_select" and val.lower() in GEAR_MAP:
@@ -126,12 +117,29 @@ def apply_pair(dev: AC, key: str, val: str) -> bool:
     return True
 
 
+def _make_dev(cfg: dict) -> AC:
+    dev = AC(ip=cfg["ip"], port=int(cfg.get("port", 6444)), device_id=int(cfg["id"]))
+    for flag in ("enable_group1_data_requests", "enable_group2_data_requests", "enable_group5_data_requests"):
+        if hasattr(dev, flag):
+            setattr(dev, flag, True)
+    return dev
+
+
 async def run(args: list[str]) -> dict:
     t0 = time.monotonic()
     cfg = json.loads(CFG_PATH.read_text(encoding="utf-8"))
-    dev = AC(ip=cfg["ip"], port=int(cfg.get("port", 6444)), device_id=int(cfg["id"]))
-    await dev.authenticate(cfg["token"], cfg["key"])
-    await dev.refresh()
+    dev = _make_dev(cfg)
+    try:
+        await dev.authenticate(cfg["token"], cfg["key"])
+        await dev.refresh()
+    except Exception:
+        from midea_discover_ip import rediscover_and_save
+        new_ip = await rediscover_and_save(cfg, timeout=3.0)
+        if not new_ip:
+            raise
+        dev = _make_dev(cfg)
+        await dev.authenticate(cfg["token"], cfg["key"])
+        await dev.refresh()
 
     if args and args[0] == "set":
         display_req: bool | None = None
@@ -161,7 +169,7 @@ async def run(args: list[str]) -> dict:
 
 def main() -> int:
     try:
-        state = asyncio.run(asyncio.wait_for(run(sys.argv[1:]), timeout=12.0))
+        state = asyncio.run(asyncio.wait_for(run(sys.argv[1:]), timeout=15.0))
         print(json.dumps(state))
         return 0
     except Exception as exc:

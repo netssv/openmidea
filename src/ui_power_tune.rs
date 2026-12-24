@@ -41,7 +41,7 @@ pub fn build_power_tune_section(
     let btu_row = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     btu_row.set_homogeneous(true);
     let mut btu_btns: Vec<(u32, gtk::Button)> = Vec::new();
-    for (lbl, btu) in [("9k", 9000u32), ("12k", 12000), ("18k", 18000), ("24k", 24000)] {
+    for (lbl, btu) in [("9k", 9000u32), ("11.5k", 11500), ("12k", 12000), ("18k", 18000), ("24k", 24000)] {
         let btn = gtk::Button::with_label(lbl);
         btn.set_can_focus(false);
         set_active_style(&btn, cfg_rc.borrow().power.btu_preset == btu, false);
@@ -117,7 +117,7 @@ pub fn build_power_tune_section(
         });
     }
 
-    let btn_reset = gtk::Button::with_label("Restaurar 12k BTU · SEER 22");
+    let btn_reset = gtk::Button::with_label("Restaurar MSAG-12CFN1CA · SEER 22");
     btn_reset.style_context().add_class("midea-btn");
     btn_reset.set_can_focus(false);
     {

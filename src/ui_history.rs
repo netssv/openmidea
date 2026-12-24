@@ -17,6 +17,7 @@ pub struct HistoryWidgets {
     pub wrap: gtk::Box,
     pub lbl_summary: gtk::Label,
     pub lbl_peak: gtk::Label,
+    pub lbl_learned: gtk::Label,
     pub list_box: gtk::Box,
     bars: Rc<RefCell<Vec<ChartBar>>>,
     theme: Rc<RefCell<ThemeMode>>,
@@ -46,8 +47,12 @@ pub fn build_history_tab() -> HistoryWidgets {
     let lbl_peak = gtk::Label::new(Some("Pico hoy: 0 W · Proy. mes: 0 kWh"));
     lbl_peak.set_halign(gtk::Align::Start);
     lbl_peak.style_context().add_class("midea-tech-k");
+    let lbl_learned = gtk::Label::new(Some("Perfil aprendido: Sin datos reales aún"));
+    lbl_learned.set_halign(gtk::Align::Start);
+    lbl_learned.style_context().add_class("midea-tech-k");
     sum_card.pack_start(&lbl_summary, false, false, 0);
     sum_card.pack_start(&lbl_peak, false, false, 0);
+    sum_card.pack_start(&lbl_learned, false, false, 0);
     wrap.pack_start(&sum_card, false, false, 0);
 
     let chart_card = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -56,7 +61,7 @@ pub fn build_history_tab() -> HistoryWidgets {
     let chart = gtk::DrawingArea::new();
     chart.set_size_request(-1, 110);
     let bars: Rc<RefCell<Vec<ChartBar>>> = Rc::new(RefCell::new(Vec::new()));
-    let theme: Rc<RefCell<ThemeMode>> = Rc::new(RefCell::new(ThemeMode::Dark));
+    let theme: Rc<RefCell<ThemeMode>> = Rc::new(RefCell::new(ThemeMode::Matte));
 
     {
         let bars_c = Rc::clone(&bars);
@@ -128,7 +133,7 @@ pub fn build_history_tab() -> HistoryWidgets {
     list_card.pack_start(&list_box, false, false, 0);
     wrap.pack_start(&list_card, false, false, 0);
 
-    HistoryWidgets { wrap, lbl_summary, lbl_peak, list_box, bars, theme, chart }
+    HistoryWidgets { wrap, lbl_summary, lbl_peak, lbl_learned, list_box, bars, theme, chart }
 }
 
 pub fn update_history_tab(hw: &HistoryWidgets, hist: &HistoryStore, cfg: &AppConfig) {
@@ -145,6 +150,13 @@ pub fn update_history_tab(hw: &HistoryWidgets, hist: &HistoryStore, cfg: &AppCon
         hist.today_peak_w,
         cfg.currency_symbol,
         proj_kwh * tariff
+    ));
+    let lp = &hist.learned;
+    let avg_w = lp.avg_watts().map_or("--".into(), |w| format!("{w:.0} W"));
+    let avg_hz = lp.avg_freq_hz().map_or("--".into(), |f| format!("{f:.0} Hz"));
+    hw.lbl_learned.set_text(&format!(
+        "Aprendido: {} · prom {avg_w} · {avg_hz}",
+        lp.confidence_label()
     ));
 
     let mut bars: Vec<ChartBar> = Vec::new();

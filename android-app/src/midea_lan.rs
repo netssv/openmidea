@@ -173,17 +173,20 @@ pub fn lan_roundtrip(
     }
 }
 
-pub fn spawn_worker(creds: LanCredentials, initial_sound: bool) -> (Sender<WorkerCmd>, Receiver<AcState>) {
+pub fn spawn_worker(mut creds: LanCredentials, initial_sound: bool) -> (Sender<WorkerCmd>, Receiver<AcState>) {
     let (tx_cmd, rx_cmd) = mpsc::channel::<WorkerCmd>();
     let (tx_state, rx_state) = mpsc::channel::<AcState>();
     thread::spawn(move || {
         let mut last = AcState::sample_demo();
         last.sound = initial_sound;
         while let Ok(cmd) = rx_cmd.recv() {
-            let next = match cmd {
-                WorkerCmd::Refresh => lan_roundtrip(&creds, &last, None),
-                WorkerCmd::Set(kvs) => lan_roundtrip(&creds, &last, Some(&kvs)),
-            };
+            let pairs = match &cmd { WorkerCmd::Refresh => None, WorkerCmd::Set(kvs) => Some(kvs.as_slice()) };
+            let mut next = lan_roundtrip(&creds, &last, pairs);
+            if !next.online && !creds.device_id.trim().is_empty() {
+                if let Some(ip) = crate::midea_discover::discover_lan_devices(2500).get(creds.device_id.trim()).cloned() {
+                    if ip != creds.ip { creds.ip = ip; next = lan_roundtrip(&creds, &last, pairs); }
+                }
+            }
             last = next.clone();
             let _ = tx_state.send(next);
         }

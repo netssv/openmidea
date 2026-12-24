@@ -1,7 +1,7 @@
 use crate::theme::Palette;
 
 pub fn build_css(p: Palette) -> String {
-    let accent_ink = "#f7f3ec";
+    let accent_ink = p.accent_ink;
     format!(
         r#"
         window, .midea-root {{
@@ -11,45 +11,14 @@ pub fn build_css(p: Palette) -> String {
             border: 1px solid {border};
             border-radius: 14px;
         }}
-        .midea-title {{
-            font-size: 13px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: {ink};
-        }}
-        .midea-sub {{
-            font-size: 11px;
-            color: {muted};
-        }}
-        .midea-card {{
-            background-color: {surface};
-            border: 1px solid {border};
-            border-radius: 10px;
-            padding: 8px 10px;
-        }}
-        .midea-scroll, .midea-scroll viewport {{
-            background-color: transparent;
-            border: none;
-        }}
-        scrollbar {{
-            background-color: transparent;
-            border: none;
-        }}
-        scrollbar slider {{
-            background-color: {border};
-            border-radius: 999px;
-            min-width: 5px;
-            min-height: 28px;
-        }}
-        scrollbar slider:hover {{
-            background-color: {muted};
-        }}
-        .midea-nav-bar {{
-            background-color: {surface};
-            border: 1px solid {border};
-            border-radius: 10px;
-            padding: 3px;
-        }}
+        .midea-title {{ font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: {ink}; }}
+        .midea-sub {{ font-size: 11px; color: {muted}; }}
+        .midea-card {{ background-color: {surface}; border: 1px solid {border}; border-radius: 10px; padding: 8px 10px; }}
+        .midea-scroll, .midea-scroll viewport {{ background-color: transparent; border: none; }}
+        scrollbar {{ background-color: transparent; border: none; }}
+        scrollbar slider {{ background-color: {border}; border-radius: 999px; min-width: 5px; min-height: 28px; }}
+        scrollbar slider:hover {{ background-color: {muted}; }}
+        .midea-nav-bar {{ background-color: {surface}; border: 1px solid {border}; border-radius: 10px; padding: 3px; }}
         button.midea-nav-btn, button.midea-nav-active {{
             background-image: none;
             border-radius: 7px;
@@ -155,6 +124,25 @@ pub fn build_css(p: Palette) -> String {
         button.midea-btn-sage {{
             background-color: {sage};
             border: 1px solid {sage};
+        }}
+        entry {{
+            background-color: {bg};
+            color: {ink};
+            border: 1px solid {border};
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 12px;
+        }}
+        button.midea-link-btn {{
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            color: {muted};
+            font-size: 11px;
+            padding: 2px 4px;
+        }}
+        button.midea-link-btn:hover {{
+            color: {ink};
         }}
         scale trough {{
             background-color: {bg};

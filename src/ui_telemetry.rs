@@ -17,6 +17,8 @@ pub struct TelemetryWidgets {
     pub v_net: gtk::Label,
     pub v_id: gtk::Label,
     pub v_sync: gtk::Label,
+    pub v_comp: gtk::Label,
+    pub v_coils: gtk::Label,
     pub v_diag: gtk::Label,
 }
 
@@ -57,12 +59,14 @@ pub fn build_telemetry_card() -> TelemetryWidgets {
     let v_net = add_row(&grid, 8, "Red LAN");
     let v_id = add_row(&grid, 9, "ID · Protocolo");
     let v_sync = add_row(&grid, 10, "Sincronización");
-    let v_diag = add_row(&grid, 11, "Diagnóstico");
+    let v_comp = add_row(&grid, 11, "Compresor");
+    let v_coils = add_row(&grid, 12, "Bobinas / RPM");
+    let v_diag = add_row(&grid, 13, "Diagnóstico");
     card.pack_start(&grid, false, false, 0);
 
     TelemetryWidgets {
         card, v_led_sound, v_delta, v_profile, v_range, v_eff,
-        v_power, v_today, v_month, v_net, v_id, v_sync, v_diag,
+        v_power, v_today, v_month, v_net, v_id, v_sync, v_comp, v_coils, v_diag,
     }
 }
 
@@ -142,6 +146,18 @@ pub fn update_telemetry(tw: &TelemetryWidgets, s: &AcState, cfg: &AppConfig, his
     tw.v_id.set_text(&format!("{short_id} · V3 {}", s.udpid_endian));
     let lat = s.sync_ms.map_or("-- ms".to_string(), |ms| format!("{ms} ms"));
     tw.v_sync.set_text(&format!("{} · {lat} · c/{}s", s.updated_at, cfg.poll_interval_secs));
+
+    let comp_txt = match (s.compressor_freq_hz, s.compressor_current_a, s.compressor_voltage_v) {
+        (Some(hz), Some(a), Some(v)) => format!("{hz} Hz · {a} A · {v} V"),
+        (Some(hz), Some(a), None) => format!("{hz} Hz · {a} A"),
+        (Some(hz), None, None) => format!("{hz} Hz"),
+        _ => "Sin telemetría".into(),
+    };
+    tw.v_comp.set_text(&comp_txt);
+    let in_c = s.indoor_coil_temp.map_or("--".into(), |v| format!("{v:.1}°"));
+    let out_c = s.outdoor_coil_temp.map_or("--".into(), |v| format!("{v:.1}°"));
+    let rpm = s.indoor_fan_rpm.map_or("--".into(), |r| format!("{r} RPM"));
+    tw.v_coils.set_text(&format!("INT {in_c} · EXT {out_c} · {rpm}"));
 
     let d_ctx = tw.v_diag.style_context();
     d_ctx.remove_class("midea-tech-ok");

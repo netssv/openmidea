@@ -1,3 +1,5 @@
+use crate::config::Lang;
+use crate::i18n::tr;
 use crate::models::{AcState, WorkerCmd};
 use crate::ui_controls::{build_bool_grid, build_segmented_row, make_section_label};
 use crate::ui_hero::{build_hero_card, HeroWidgets};
@@ -22,6 +24,7 @@ pub struct OptionsTab {
     pub wrap: gtk::Box,
     pub extras_wrap: gtk::Box,
     pub gear_btns: Vec<(String, gtk::Button)>,
+    pub lbl_live_hz: gtk::Label,
     pub extra_btns: Vec<(String, gtk::Button)>,
 }
 
@@ -30,6 +33,20 @@ pub fn set_nav_active(btn: &gtk::Button, active: bool) {
     ctx.remove_class("midea-nav-btn");
     ctx.remove_class("midea-nav-active");
     ctx.add_class(if active { "midea-nav-active" } else { "midea-nav-btn" });
+}
+
+pub fn update_nav_labels(nav_btns: &[(&'static str, gtk::Button)], lang: Lang) {
+    for (id, b) in nav_btns {
+        let txt = match *id {
+            "control" => tr(lang, "Control", "Control"),
+            "options" => tr(lang, "Opciones", "Options"),
+            "scenes" => tr(lang, "Escenas", "Scenes"),
+            "status" => tr(lang, "Estado", "Status"),
+            "history" => tr(lang, "Historial", "History"),
+            _ => "",
+        };
+        b.set_label(txt);
+    }
 }
 
 pub fn build_nav_bar(
@@ -113,6 +130,15 @@ pub fn build_control_tab(
     ControlTab { wrap, hero, mode_btns, fan_row, fan_btns, lbl_fan_hint, swing_btns, lbl_ctrl_pwr }
 }
 
+pub fn live_compressor_label(lang: Lang, s: &AcState) -> String {
+    match (s.compressor_freq_hz, s.compressor_current_a, s.compressor_voltage_v) {
+        (Some(hz), Some(a), Some(v)) => format!("Compresor: {hz} Hz · {a} A · {v} V"),
+        (Some(hz), Some(a), None) => format!("Compresor: {hz} Hz · {a} A"),
+        (Some(hz), None, None) => format!("Compresor: {hz} Hz"),
+        _ => tr(lang, "Compresor en vivo: sin telemetría", "Live compressor: no telemetry").into(),
+    }
+}
+
 pub fn build_options_tab(
     cmd_tx: &Sender<WorkerCmd>,
     state: &Rc<RefCell<AcState>>,
@@ -128,6 +154,10 @@ pub fn build_options_tab(
     gear_card.style_context().add_class("midea-card");
     gear_card.pack_start(&make_section_label("GEAR (POTENCIA MÁXIMA)"), false, false, 0);
     gear_card.pack_start(&gear_row, false, false, 0);
+    let lbl_live_hz = gtk::Label::new(Some("Compresor en vivo: sin telemetría"));
+    lbl_live_hz.set_halign(gtk::Align::Start);
+    lbl_live_hz.style_context().add_class("midea-tech-k");
+    gear_card.pack_start(&lbl_live_hz, false, false, 0);
 
     let extras_wrap = gtk::Box::new(gtk::Orientation::Vertical, 6);
     extras_wrap.style_context().add_class("midea-card");
@@ -141,5 +171,5 @@ pub fn build_options_tab(
     wrap.pack_start(&gear_card, false, false, 0);
     wrap.pack_start(&extras_wrap, false, false, 0);
 
-    OptionsTab { wrap, extras_wrap, gear_btns, extra_btns }
+    OptionsTab { wrap, extras_wrap, gear_btns, lbl_live_hz, extra_btns }
 }

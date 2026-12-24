@@ -43,7 +43,7 @@ pub fn send_signal(pid: i32, sig: i32) -> bool {
     unsafe { libc::kill(pid, sig) == 0 }
 }
 
-pub fn write_state_atomic(state: &AcState) {
+pub fn write_state_atomic(state: &AcState, watts: Option<f64>) {
     let payload = serde_json::json!({
         "online": state.online,
         "power": state.power,
@@ -51,6 +51,7 @@ pub fn write_state_atomic(state: &AcState) {
         "indoor_temperature": state.indoor_temperature,
         "outdoor_temperature": state.outdoor_temperature,
         "mode": state.mode,
+        "watts": watts.map(|w| w.max(0.0).round() as u32),
         "tray_label": state.tray_label(),
         "updated_at": state.updated_at,
     });

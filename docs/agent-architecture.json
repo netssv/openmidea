@@ -4,12 +4,22 @@
     {
       "id": "main",
       "files": ["src/main.rs"],
-      "dependsOn": ["config", "models", "worker", "ipc", "theme", "ui", "preview"]
+      "dependsOn": ["config", "gdrive", "i18n", "login_auth", "models", "power_est", "power_profile", "history", "scenes", "worker", "ipc", "theme", "ui", "preview"]
     },
     {
       "id": "config",
       "files": ["src/config.rs"],
       "dependsOn": ["power_profile"]
+    },
+    {
+      "id": "gdrive",
+      "files": ["src/gdrive.rs", "src/gdrive_oauth.rs"],
+      "dependsOn": ["config"]
+    },
+    {
+      "id": "i18n",
+      "files": ["src/i18n.rs"],
+      "dependsOn": ["config"]
     },
     {
       "id": "power_profile",
@@ -23,13 +33,18 @@
     },
     {
       "id": "power_est",
-      "files": ["src/power_est.rs"],
+      "files": ["src/power_est.rs", "src/power_telemetry.rs"],
       "dependsOn": ["models", "power_profile"]
     },
     {
       "id": "history",
-      "files": ["src/history.rs"],
-      "dependsOn": ["models", "power_est", "power_profile"]
+      "files": ["src/history.rs", "src/history_model.rs", "src/history_io.rs"],
+      "dependsOn": ["config", "models", "power_est", "power_profile"]
+    },
+    {
+      "id": "scenes",
+      "files": ["src/scenes.rs"],
+      "dependsOn": ["power_profile"]
     },
     {
       "id": "theme",
@@ -42,14 +57,19 @@
       "dependsOn": ["models"]
     },
     {
+      "id": "login_auth",
+      "files": ["src/login_auth.rs", "scripts/midea_auth.py"],
+      "dependsOn": []
+    },
+    {
       "id": "worker",
       "files": ["src/worker.rs"],
       "dependsOn": ["models", "ipc"]
     },
     {
       "id": "ui",
-      "files": ["src/ui.rs", "src/ui_controls.rs", "src/ui_hero.rs", "src/ui_history.rs", "src/ui_power_tune.rs", "src/ui_scenes.rs", "src/ui_settings.rs", "src/ui_tabs.rs", "src/ui_telemetry.rs"],
-      "dependsOn": ["config", "models", "power_est", "power_profile", "history", "theme", "worker"]
+      "files": ["src/ui.rs", "src/ui_controls.rs", "src/ui_gdrive.rs", "src/ui_hero.rs", "src/ui_history.rs", "src/ui_login.rs", "src/ui_position.rs", "src/ui_power_tune.rs", "src/ui_scene_editor.rs", "src/ui_scenes.rs", "src/ui_settings.rs", "src/ui_tabs.rs", "src/ui_telemetry.rs"],
+      "dependsOn": ["config", "gdrive", "i18n", "login_auth", "models", "power_est", "power_profile", "history", "scenes", "theme", "worker"]
     },
     {
       "id": "preview",
@@ -58,33 +78,48 @@
     },
     {
       "id": "bridge",
-      "files": ["scripts/midea_bridge.py"],
+      "files": ["scripts/midea_bridge.py", "scripts/midea_discover_ip.py"],
       "dependsOn": []
     }
   ],
   "edges": [
     { "from": "main", "to": "config", "kind": "dependency" },
+    { "from": "main", "to": "gdrive", "kind": "dependency" },
+    { "from": "main", "to": "i18n", "kind": "dependency" },
+    { "from": "main", "to": "login_auth", "kind": "dependency" },
     { "from": "main", "to": "models", "kind": "dependency" },
+    { "from": "main", "to": "power_est", "kind": "dependency" },
+    { "from": "main", "to": "power_profile", "kind": "dependency" },
+    { "from": "main", "to": "history", "kind": "dependency" },
+    { "from": "main", "to": "scenes", "kind": "dependency" },
     { "from": "main", "to": "worker", "kind": "dependency" },
     { "from": "main", "to": "ipc", "kind": "dependency" },
     { "from": "main", "to": "theme", "kind": "dependency" },
     { "from": "main", "to": "ui", "kind": "dependency" },
     { "from": "main", "to": "preview", "kind": "dependency" },
+    { "from": "i18n", "to": "config", "kind": "dependency" },
     { "from": "theme", "to": "config", "kind": "dependency" },
     { "from": "ipc", "to": "models", "kind": "dependency" },
     { "from": "config", "to": "power_profile", "kind": "dependency" },
+    { "from": "gdrive", "to": "config", "kind": "dependency" },
     { "from": "power_est", "to": "models", "kind": "dependency" },
     { "from": "power_est", "to": "power_profile", "kind": "dependency" },
+    { "from": "history", "to": "config", "kind": "dependency" },
     { "from": "history", "to": "models", "kind": "dependency" },
     { "from": "history", "to": "power_est", "kind": "dependency" },
     { "from": "history", "to": "power_profile", "kind": "dependency" },
+    { "from": "scenes", "to": "power_profile", "kind": "dependency" },
     { "from": "worker", "to": "models", "kind": "dependency" },
     { "from": "worker", "to": "ipc", "kind": "dependency" },
     { "from": "ui", "to": "config", "kind": "dependency" },
+    { "from": "ui", "to": "gdrive", "kind": "dependency" },
+    { "from": "ui", "to": "i18n", "kind": "dependency" },
+    { "from": "ui", "to": "login_auth", "kind": "dependency" },
     { "from": "ui", "to": "models", "kind": "dependency" },
     { "from": "ui", "to": "power_est", "kind": "dependency" },
     { "from": "ui", "to": "power_profile", "kind": "dependency" },
     { "from": "ui", "to": "history", "kind": "dependency" },
+    { "from": "ui", "to": "scenes", "kind": "dependency" },
     { "from": "ui", "to": "theme", "kind": "dependency" },
     { "from": "ui", "to": "worker", "kind": "dependency" },
     { "from": "preview", "to": "config", "kind": "dependency" },

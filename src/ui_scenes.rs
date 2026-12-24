@@ -1,6 +1,7 @@
-use crate::config::ScenePreset;
+use crate::config::{AppConfig, ScenePreset};
 use crate::models::{AcState, WorkerCmd};
 use crate::ui_controls::{make_section_label, set_active_style};
+use crate::ui_scene_editor::build_custom_scenes_section;
 use gtk::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -46,6 +47,7 @@ pub fn format_countdown(deadline: Option<Instant>) -> String {
 }
 
 pub fn build_scenes_card(
+    cfg_rc: &Rc<RefCell<AppConfig>>,
     scenes: &[ScenePreset],
     cmd_tx: &Sender<WorkerCmd>,
     state_rc: &Rc<RefCell<AcState>>,
@@ -134,6 +136,7 @@ pub fn build_scenes_card(
     }
 
     wrap.pack_start(&timer_row, false, false, 0);
+    wrap.pack_start(&build_custom_scenes_section(cfg_rc, cmd_tx, state_rc, grace_rc, sync_fn), false, false, 0);
     ScenesWidgets { wrap, lbl_timer, sleep_deadline }
 }
 
@@ -149,7 +152,7 @@ pub fn attach_timer_tick(
     gtk::glib::timeout_add_seconds_local(1, move || {
         let s_snap = state.borrow().clone();
         let p_cfg = cfg.borrow().power.clone();
-        hist.borrow_mut().record_tick(&s_snap, &p_cfg, 1);
+        hist.borrow_mut().tick(&s_snap, &p_cfg);
         let auto_off = cfg.borrow().auto_off_mins;
         let hit_auto = auto_off > 0 && s_snap.power && hist.borrow().runtime_secs >= auto_off * 60;
         let dl_now = *sleep_deadline.borrow();

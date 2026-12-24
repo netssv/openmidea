@@ -5,9 +5,45 @@ use std::path::PathBuf;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+pub enum Lang {
+    Es,
+    En,
+}
+
+impl Default for Lang {
+    fn default() -> Self {
+        Self::Es
+    }
+}
+
+impl Lang {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Es => "ES",
+            Self::En => "EN",
+        }
+    }
+
+    pub fn toggle(self) -> Self {
+        match self {
+            Self::Es => Self::En,
+            Self::En => Self::Es,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum ThemeMode {
-    Dark,
+    Matte,
     Light,
+    Dark,
+}
+
+impl Default for ThemeMode {
+    fn default() -> Self {
+        Self::Matte
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,8 +86,18 @@ impl ScenePreset {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum WindowAnchor {
+    TopLeft, TopCenter, #[default] TopRight,
+    CenterLeft, Center, CenterRight,
+    BottomLeft, BottomCenter, BottomRight, Custom,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
+    #[serde(default)]
+    pub lang: Lang,
     #[serde(default = "default_theme")]
     pub theme: ThemeMode,
     #[serde(default = "default_device_name")]
@@ -67,7 +113,13 @@ pub struct AppConfig {
     #[serde(default)]
     pub close_on_focus_out: bool,
     #[serde(default)]
+    pub auto_off_enabled: bool,
+    #[serde(default)]
     pub auto_off_mins: u64,
+    #[serde(default = "default_true")]
+    pub sound: bool,
+    #[serde(default)]
+    pub sleep_target_epoch: Option<i64>,
     #[serde(default = "default_tariff")]
     pub tariff_per_kwh: f64,
     #[serde(default = "default_currency")]
@@ -76,35 +128,25 @@ pub struct AppConfig {
     pub scenes: Vec<ScenePreset>,
     #[serde(default)]
     pub power: PowerConfig,
+    #[serde(default)]
+    pub window_anchor: WindowAnchor,
+    #[serde(default)]
+    pub window_x: Option<i32>,
+    #[serde(default)]
+    pub window_y: Option<i32>,
 }
 
-fn default_theme() -> ThemeMode {
-    ThemeMode::Dark
-}
-
-fn default_device_name() -> String {
-    "Luchinas".to_string()
-}
-
-fn default_poll_secs() -> u64 {
-    25
-}
-
-fn default_true() -> bool {
-    true
-}
-
-fn default_tariff() -> f64 {
-    0.15
-}
-
-fn default_currency() -> String {
-    "$".to_string()
-}
+fn default_theme() -> ThemeMode { ThemeMode::Matte }
+fn default_device_name() -> String { "Luchinas".to_string() }
+fn default_poll_secs() -> u64 { 15 }
+fn default_true() -> bool { true }
+fn default_tariff() -> f64 { 0.15 }
+fn default_currency() -> String { "$".to_string() }
 
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
+            lang: Lang::Es,
             theme: default_theme(),
             device_name: default_device_name(),
             poll_interval_secs: default_poll_secs(),
@@ -112,11 +154,17 @@ impl Default for AppConfig {
             show_outdoor: true,
             show_scenes: true,
             close_on_focus_out: false,
+            auto_off_enabled: false,
             auto_off_mins: 0,
+            sound: true,
+            sleep_target_epoch: None,
             tariff_per_kwh: default_tariff(),
             currency_symbol: default_currency(),
             scenes: ScenePreset::defaults(),
             power: PowerConfig::default(),
+            window_anchor: WindowAnchor::default(),
+            window_x: None,
+            window_y: None,
         }
     }
 }

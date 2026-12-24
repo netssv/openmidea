@@ -1,6 +1,10 @@
 use crate::config::{save_config, AppConfig, ThemeMode};
+use crate::history::HistoryStore;
+use crate::i18n::theme_label;
 use crate::theme::apply_css;
 use crate::ui_controls::{make_section_label, set_active_style};
+use crate::ui_gdrive::build_gdrive_section;
+use crate::ui_position::{build_position_section, screen_workarea};
 use crate::ui_power_tune::build_power_tune_section;
 use gtk::prelude::*;
 use std::cell::RefCell;
@@ -14,16 +18,6 @@ pub fn set_settings_visible(box_: &gtk::Box, show: bool) {
     } else {
         box_.hide();
     }
-}
-
-pub fn screen_workarea(window: &gtk::Window) -> Option<gtk::gdk::Rectangle> {
-    let display = gtk::gdk::Display::default()?;
-    let mon = window
-        .window()
-        .and_then(|w| display.monitor_at_window(&w))
-        .or_else(|| display.primary_monitor())
-        .or_else(|| display.monitor(0))?;
-    Some(mon.workarea())
 }
 
 pub fn apply_responsive_size(window: &gtk::Window, scroll: &gtk::ScrolledWindow) {
@@ -41,22 +35,14 @@ pub fn apply_responsive_size(window: &gtk::Window, scroll: &gtk::ScrolledWindow)
     scroll.set_propagate_natural_width(false);
 }
 
-pub fn position_top_right(window: &gtk::Window) {
-    let Some(wa) = screen_workarea(window) else { return; };
-    let (mut w, mut h) = window.size();
-    if w <= 1 { w = 340.min((wa.width() - 16).max(260)); }
-    if h <= 1 { h = window.preferred_height().1.min(wa.height() - 16); }
-    let x = (wa.x() + wa.width() - w - 12).max(wa.x() + 4);
-    let y = (wa.y() + 8).min((wa.y() + wa.height() - h - 8).max(wa.y() + 4));
-    window.move_(x, y);
-}
-
 pub fn build_settings_panel(
+    window: &gtk::Window,
     cfg_rc: &Rc<RefCell<AppConfig>>,
+    hist_rc: &Rc<RefCell<HistoryStore>>,
     provider: &gtk::CssProvider,
     sync_visibility: &Rc<dyn Fn()>,
     sync_state: &Rc<dyn Fn()>,
-) -> gtk::Box {
+) -> (gtk::Box, Rc<dyn Fn()>) {
     let box_ = gtk::Box::new(gtk::Orientation::Vertical, 8);
     box_.style_context().add_class("midea-card");
     box_.set_no_show_all(true);
@@ -65,46 +51,35 @@ pub fn build_settings_panel(
 
     let theme_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     theme_row.set_homogeneous(true);
-    let btn_dark = gtk::Button::with_label("Oscuro");
-    let btn_light = gtk::Button::with_label("Claro");
-    btn_dark.set_can_focus(false);
-    btn_light.set_can_focus(false);
-    theme_row.pack_start(&btn_dark, true, true, 0);
-    theme_row.pack_start(&btn_light, true, true, 0);
+    let mut theme_btns: Vec<(ThemeMode, gtk::Button)> = Vec::new();
+    let current_theme = cfg_rc.borrow().theme;
+    let current_lang = cfg_rc.borrow().lang;
+    for mode in [ThemeMode::Matte, ThemeMode::Light, ThemeMode::Dark] {
+        let b = gtk::Button::with_label(theme_label(current_lang, mode));
+        b.set_can_focus(false);
+        set_active_style(&b, current_theme == mode, false);
+        theme_row.pack_start(&b, true, true, 0);
+        theme_btns.push((mode, b));
+    }
     box_.pack_start(&theme_row, false, false, 0);
 
-    let current_theme = cfg_rc.borrow().theme;
-    set_active_style(&btn_dark, current_theme == ThemeMode::Dark, false);
-    set_active_style(&btn_light, current_theme == ThemeMode::Light, false);
-
-    let btn_dark_ref = btn_dark.clone();
-    let btn_light_ref = btn_light.clone();
-    {
+    for (mode, btn) in &theme_btns {
         let cfg = Rc::clone(cfg_rc);
         let prov = provider.clone();
-        let bd = btn_dark_ref.clone();
-        let bl = btn_light_ref.clone();
-        btn_dark.connect_clicked(move |_| {
-            let mut c = cfg.borrow_mut();
-            c.theme = ThemeMode::Dark;
-            save_config(&c);
-            apply_css(&prov, ThemeMode::Dark);
-            set_active_style(&bd, true, false);
-            set_active_style(&bl, false, false);
-        });
-    }
-    {
-        let cfg = Rc::clone(cfg_rc);
-        let prov = provider.clone();
-        let bd = btn_dark_ref;
-        let bl = btn_light_ref;
-        btn_light.connect_clicked(move |_| {
-            let mut c = cfg.borrow_mut();
-            c.theme = ThemeMode::Light;
-            save_config(&c);
-            apply_css(&prov, ThemeMode::Light);
-            set_active_style(&bd, false, false);
-            set_active_style(&bl, true, false);
+        let group = theme_btns.clone();
+        let sync = Rc::clone(sync_state);
+        let target = *mode;
+        btn.connect_clicked(move |_| {
+            {
+                let mut c = cfg.borrow_mut();
+                c.theme = target;
+                save_config(&c);
+            }
+            apply_css(&prov, target);
+            for (m, b) in &group {
+                set_active_style(b, *m == target, false);
+            }
+            sync();
         });
     }
 
@@ -182,7 +157,10 @@ pub fn build_settings_panel(
         });
     }
     box_.pack_start(&chk_focus, false, false, 0);
+    let (pos_box, sync_pos) = build_position_section(window, cfg_rc);
+    box_.pack_start(&pos_box, false, false, 0);
     box_.pack_start(&build_power_tune_section(cfg_rc, sync_state), false, false, 0);
+    box_.pack_start(&build_gdrive_section(cfg_rc, hist_rc, sync_state), false, false, 0);
 
-    box_
+    (box_, sync_pos)
 }

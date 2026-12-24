@@ -1,17 +1,29 @@
 mod config;
+mod gdrive;
+mod gdrive_oauth;
 mod history;
+mod history_io;
+mod history_model;
+mod i18n;
 mod ipc;
+mod login_auth;
 mod models;
 mod power_est;
 mod power_profile;
+mod power_telemetry;
 mod preview;
+mod scenes;
 mod theme;
 mod theme_css;
 mod ui;
 mod ui_controls;
+mod ui_gdrive;
 mod ui_hero;
 mod ui_history;
+mod ui_login;
+mod ui_position;
 mod ui_power_tune;
+mod ui_scene_editor;
 mod ui_scenes;
 mod ui_settings;
 mod ui_tabs;
@@ -20,12 +32,14 @@ mod worker;
 
 use crate::config::{load_config, ThemeMode};
 use crate::history::load_history;
-use crate::ipc::{read_running_pid, remove_pid, send_signal, write_pid};
+use crate::ipc::{read_running_pid, remove_pid, send_signal, write_pid, write_state_atomic};
+use crate::login_auth::has_device_config;
 use crate::models::WorkerCmd;
 use crate::preview::render_preview;
 use crate::ui::build_hud;
+use crate::ui_position::position_window;
 use crate::ui_scenes::attach_timer_tick;
-use crate::ui_settings::{apply_responsive_size, position_top_right, set_settings_visible};
+use crate::ui_settings::{apply_responsive_size, set_settings_visible};
 use crate::worker::spawn_worker;
 use gtk::prelude::*;
 use std::cell::RefCell;
@@ -36,20 +50,19 @@ use std::time::{Duration, Instant};
 static TOGGLE_REQ: AtomicBool = AtomicBool::new(false);
 static SETTINGS_REQ: AtomicBool = AtomicBool::new(false);
 
-extern "C" fn on_sigusr1(_sig: libc::c_int) {
-    TOGGLE_REQ.store(true, Ordering::SeqCst);
-}
-
-extern "C" fn on_sigusr2(_sig: libc::c_int) {
-    SETTINGS_REQ.store(true, Ordering::SeqCst);
-}
+extern "C" fn on_sigusr1(_sig: libc::c_int) { TOGGLE_REQ.store(true, Ordering::SeqCst); }
+extern "C" fn on_sigusr2(_sig: libc::c_int) { SETTINGS_REQ.store(true, Ordering::SeqCst); }
 
 fn handle_cli_args() -> Option<i32> {
     let args: Vec<String> = std::env::args().collect();
     if let Some(pos) = args.iter().position(|a| a == "--render-preview") {
-        let mode_s = args.get(pos + 1).map(String::as_str).unwrap_or("dark");
+        let mode_s = args.get(pos + 1).map(String::as_str).unwrap_or("matte");
         let out = args.get(pos + 2).map(String::as_str).unwrap_or("artifacts/preview.png");
-        let mode = if mode_s == "light" { ThemeMode::Light } else { ThemeMode::Dark };
+        let mode = match mode_s {
+            "light" => ThemeMode::Light,
+            "dark" => ThemeMode::Dark,
+            _ => ThemeMode::Matte,
+        };
         return match render_preview(mode, out) {
             Ok(()) => Some(0),
             Err(e) => { eprintln!("Preview error: {e}"); Some(1) }
@@ -103,14 +116,15 @@ fn main() {
     let (cmd_tx, res_rx) = spawn_worker();
     let hud = build_hud(Rc::clone(&cfg_rc), Rc::clone(&hist_rc), cmd_tx.clone());
 
-    if start_settings {
+    if start_settings && has_device_config() {
         set_settings_visible(&hud.settings_box, true);
         hud.stack.set_visible_child_name("settings");
     }
     if !daemon {
         apply_responsive_size(&hud.window, &hud.scroll);
         hud.window.show_all();
-        position_top_right(&hud.window);
+        if !has_device_config() { hud.stack.set_visible_child_name("login"); }
+        position_window(&hud.window, &cfg_rc.borrow());
         hud.window.present();
     }
 
@@ -124,6 +138,7 @@ fn main() {
     let st = Rc::clone(&hud.state);
     let gr = Rc::clone(&hud.grace_until);
     let sync = Rc::clone(&hud.sync);
+    let cfg_t = Rc::clone(&cfg_rc);
     gtk::glib::timeout_add_local(Duration::from_millis(80), move || {
         if TOGGLE_REQ.swap(false, Ordering::SeqCst) {
             if win.is_visible() {
@@ -131,38 +146,22 @@ fn main() {
             } else {
                 apply_responsive_size(&win, &sc);
                 win.show_all();
-                position_top_right(&win);
+                if !has_device_config() { sk.set_visible_child_name("login"); }
+                position_window(&win, &cfg_t.borrow());
                 win.present();
             }
         }
         if SETTINGS_REQ.swap(false, Ordering::SeqCst) {
-            set_settings_visible(&sb, true);
-            sk.set_visible_child_name("settings");
+            if has_device_config() { set_settings_visible(&sb, true); sk.set_visible_child_name("settings"); } else { sk.set_visible_child_name("login"); }
             apply_responsive_size(&win, &sc);
             win.show_all();
-            position_top_right(&win);
+            position_window(&win, &cfg_t.borrow());
             win.present();
         }
         while let Ok(next) = res_rx.try_recv() {
-            let in_grace = Instant::now() < *gr.borrow();
-            if in_grace {
-                let mut cur = st.borrow_mut();
-                cur.online = next.online;
-                cur.ip = next.ip;
-                cur.port = next.port;
-                cur.device_id = next.device_id;
-                cur.udpid_endian = next.udpid_endian;
-                cur.sync_ms = next.sync_ms;
-                cur.min_temp = next.min_temp;
-                cur.max_temp = next.max_temp;
-                cur.freeze_protection = next.freeze_protection;
-                cur.indoor_temperature = next.indoor_temperature;
-                cur.outdoor_temperature = next.outdoor_temperature;
-                cur.updated_at = next.updated_at;
-                cur.error_code = next.error_code;
-            } else {
-                *st.borrow_mut() = next;
-            }
+            if Instant::now() < *gr.borrow() { st.borrow_mut().merge_grace(next); } else { *st.borrow_mut() = next; }
+            let watts = crate::power_est::estimate_power_target(&st.borrow(), &cfg_t.borrow().power).watts;
+            write_state_atomic(&st.borrow(), Some(watts));
             sync();
         }
         gtk::glib::ControlFlow::Continue

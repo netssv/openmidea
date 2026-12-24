@@ -75,6 +75,10 @@ impl OpenMideaApp {
         if let Some(rx) = &self.rx_state {
             while let Ok(mut next) = rx.try_recv() {
                 next.sound = self.cfg.sound;
+                if next.online && !next.ip.is_empty() && next.ip != self.cfg.lan.ip {
+                    self.cfg.lan.ip = next.ip.clone();
+                    save_config(&self.dir, &self.cfg);
+                }
                 self.state = next;
                 self.refreshing_until = None;
             }

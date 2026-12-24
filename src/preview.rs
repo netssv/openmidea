@@ -22,12 +22,23 @@ fn round_rect(cr: &Context, x: f64, y: f64, w: f64, h: f64, r: f64) {
     cr.close_path();
 }
 
+fn sample_state() -> AcState {
+    AcState {
+        online: true, power: true, target_temperature: 23.0,
+        indoor_temperature: Some(24.2), outdoor_temperature: Some(24.6),
+        mode: "cool".into(), fan_speed: "high".into(), swing_mode: "vertical".into(),
+        compressor_freq_hz: Some(38), compressor_current_a: Some(3),
+        compressor_voltage_v: Some(220), updated_at: "23:21:04".into(),
+        ..Default::default()
+    }
+}
+
 pub fn render_preview(mode: ThemeMode, out_path: &str) -> Result<(), String> {
     let (w, h) = (360, 440);
     let surface = ImageSurface::create(Format::ARgb32, w, h).map_err(|e| e.to_string())?;
     let cr = Context::new(&surface).map_err(|e| e.to_string())?;
     let p = palette(mode);
-    let s = AcState::sample_for_preview();
+    let s = sample_state();
 
     let (br, bg, bb) = hex_rgb(p.bg);
     let (sr, sg, sb) = hex_rgb(p.surface);

@@ -1,4 +1,3 @@
-use crate::ipc::write_state_atomic;
 use crate::models::{AcState, WorkerCmd};
 use chrono::Local;
 use std::path::PathBuf;
@@ -104,7 +103,6 @@ pub fn spawn_worker() -> (Sender<WorkerCmd>, Receiver<AcState>) {
                 WorkerCmd::Refresh
             };
             let state = run_bridge(&effective);
-            write_state_atomic(&state);
             let _ = res_tx.send(state);
         }
     });

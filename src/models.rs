@@ -35,6 +35,8 @@ pub struct AcState {
     #[serde(default = "default_swing")]
     pub swing_mode: String,
     #[serde(default)]
+    pub vertical_swing_angle: u8,
+    #[serde(default)]
     pub eco: bool,
     #[serde(default = "default_rate")]
     pub rate_select: u8,
@@ -54,47 +56,34 @@ pub struct AcState {
     pub error: Option<String>,
     #[serde(default)]
     pub updated_at: String,
+    #[serde(default)]
+    pub compressor_freq_hz: Option<u8>,
+    #[serde(default)]
+    pub compressor_current_a: Option<u8>,
+    #[serde(default)]
+    pub compressor_voltage_v: Option<u8>,
+    #[serde(default)]
+    pub indoor_coil_temp: Option<f64>,
+    #[serde(default)]
+    pub outdoor_coil_temp: Option<f64>,
+    #[serde(default)]
+    pub discharge_temp: Option<u8>,
+    #[serde(default)]
+    pub indoor_fan_rpm: Option<u16>,
+    #[serde(default)]
+    pub outdoor_fan_rpm: Option<u16>,
 }
 
-fn default_ip() -> String {
-    "192.168.68.54".to_string()
-}
-
-fn default_port() -> u16 {
-    6444
-}
-
-fn default_endian() -> String {
-    "big".to_string()
-}
-
-fn default_min_temp() -> f64 {
-    16.0
-}
-
-fn default_max_temp() -> f64 {
-    30.0
-}
-
-fn default_temp() -> f64 {
-    23.0
-}
-
-fn default_mode() -> String {
-    "cool".to_string()
-}
-
-fn default_fan() -> String {
-    "auto".to_string()
-}
-
-fn default_swing() -> String {
-    "off".to_string()
-}
-
-fn default_rate() -> u8 {
-    100
-}
+fn default_ip() -> String { "192.168.68.54".to_string() }
+fn default_port() -> u16 { 6444 }
+fn default_endian() -> String { "big".to_string() }
+fn default_min_temp() -> f64 { 16.0 }
+fn default_max_temp() -> f64 { 30.0 }
+fn default_temp() -> f64 { 23.0 }
+fn default_mode() -> String { "cool".to_string() }
+fn default_fan() -> String { "auto".to_string() }
+fn default_swing() -> String { "off".to_string() }
+fn default_rate() -> u8 { 100 }
 
 impl Default for AcState {
     fn default() -> Self {
@@ -115,6 +104,7 @@ impl Default for AcState {
             mode: default_mode(),
             fan_speed: default_fan(),
             swing_mode: default_swing(),
+            vertical_swing_angle: 0,
             eco: false,
             rate_select: default_rate(),
             turbo: false,
@@ -125,40 +115,41 @@ impl Default for AcState {
             error_code: 0,
             error: None,
             updated_at: "--:--:--".to_string(),
+            compressor_freq_hz: None,
+            compressor_current_a: None,
+            compressor_voltage_v: None,
+            indoor_coil_temp: None,
+            outdoor_coil_temp: None,
+            discharge_temp: None,
+            indoor_fan_rpm: None,
+            outdoor_fan_rpm: None,
         }
     }
 }
 
 impl AcState {
-    pub fn sample_for_preview() -> Self {
-        Self {
-            online: true,
-            ip: "192.168.68.54".to_string(),
-            port: 6444,
-            device_id: "150633096133232".to_string(),
-            udpid_endian: "big".to_string(),
-            sync_ms: Some(1180),
-            min_temp: 16.0,
-            max_temp: 30.0,
-            freeze_protection: false,
-            power: true,
-            target_temperature: 23.0,
-            indoor_temperature: Some(24.2),
-            outdoor_temperature: Some(24.6),
-            mode: "cool".to_string(),
-            fan_speed: "high".to_string(),
-            swing_mode: "vertical".to_string(),
-            eco: false,
-            rate_select: 100,
-            turbo: false,
-            breeze_away: false,
-            purifier: false,
-            display_on: false,
-            sound: false,
-            error_code: 29,
-            error: None,
-            updated_at: "23:21:04".to_string(),
-        }
+    pub fn merge_grace(&mut self, next: AcState) {
+        self.online = next.online;
+        self.ip = next.ip;
+        self.port = next.port;
+        self.device_id = next.device_id;
+        self.udpid_endian = next.udpid_endian;
+        self.sync_ms = next.sync_ms;
+        self.min_temp = next.min_temp;
+        self.max_temp = next.max_temp;
+        self.freeze_protection = next.freeze_protection;
+        self.indoor_temperature = next.indoor_temperature;
+        self.outdoor_temperature = next.outdoor_temperature;
+        self.updated_at = next.updated_at;
+        self.error_code = next.error_code;
+        self.compressor_freq_hz = next.compressor_freq_hz;
+        self.compressor_current_a = next.compressor_current_a;
+        self.compressor_voltage_v = next.compressor_voltage_v;
+        self.indoor_coil_temp = next.indoor_coil_temp;
+        self.outdoor_coil_temp = next.outdoor_coil_temp;
+        self.discharge_temp = next.discharge_temp;
+        self.indoor_fan_rpm = next.indoor_fan_rpm;
+        self.outdoor_fan_rpm = next.outdoor_fan_rpm;
     }
 
     pub fn tray_label(&self) -> String {
@@ -170,11 +161,7 @@ impl AcState {
             (Some(ind), None) => format!("{ind:.0}°/--"),
             (None, Some(out)) => format!("--/{out:.0}°"),
             (None, None) => {
-                if self.power {
-                    format!("{:.0}°", self.target_temperature)
-                } else {
-                    "OFF".to_string()
-                }
+                if self.power { format!("{:.0}°", self.target_temperature) } else { "OFF".to_string() }
             }
         }
     }
